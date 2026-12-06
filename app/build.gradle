@@ -1,0 +1,33 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.heyguys.roadtrip'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.heyguys.roadtrip'   // permanent once published
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+    // the GitHub build passes the signing key in; in Android Studio use Build > Generate Signed App Bundle / APK instead
+    if (System.getenv('HG_KEYSTORE')) {
+        signingConfigs {
+            release {
+                storeFile file(System.getenv('HG_KEYSTORE'))
+                storePassword System.getenv('HG_STORE_PASSWORD')
+                keyAlias System.getenv('HG_KEY_ALIAS') ?: 'heyguys'
+                keyPassword System.getenv('HG_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (System.getenv('HG_KEYSTORE')) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+
+dependencies { implementation 'androidx.webkit:webkit:1.11.0' }
