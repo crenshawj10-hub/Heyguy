@@ -2,12 +2,12 @@ plugins { id 'com.android.application' }
 
 android {
     namespace 'com.heyguys.roadtrip'
-    compileSdk 34
+    compileSdk 36
     defaultConfig {
         applicationId 'com.heyguys.roadtrip'   // permanent once published
         minSdk 24
-        targetSdk 34
-        versionCode 1
+        targetSdk 36   // Amazon requires 36 for Fire OS 16 tablets
+        versionCode 2
         versionName '1.0'
     }
     // the GitHub build passes the signing key in; in Android Studio use Build > Generate Signed App Bundle / APK instead

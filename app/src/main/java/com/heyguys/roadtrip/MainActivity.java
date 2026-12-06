@@ -13,6 +13,7 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.window.OnBackInvokedDispatcher;
 
 import androidx.webkit.WebViewAssetLoader;
 
@@ -54,6 +55,9 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(web);
+        // Android 13+ (and every app targeting Android 16) sends the back button here instead of onBackPressed
+        if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::gameBack);
         hideBars();
         if (state != null) web.restoreState(state); else web.loadUrl(HOME);
     }
@@ -68,7 +72,8 @@ public class MainActivity extends Activity {
 
     // Back button: close whatever is open in the game, or open the pause menu (it never quits by accident)
     @SuppressWarnings("deprecation")
-    @Override public void onBackPressed() { web.evaluateJavascript("window.__hgBack && window.__hgBack()", null); }
+    @Override public void onBackPressed() { gameBack(); }
+    private void gameBack() { web.evaluateJavascript("window.__hgBack && window.__hgBack()", null); }
 
     @Override protected void onPause() { web.onPause(); web.pauseTimers(); super.onPause(); }
     @Override protected void onResume() { super.onResume(); web.onResume(); web.resumeTimers(); hideBars(); }
