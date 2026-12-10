@@ -373,6 +373,7 @@ zoneRect(38, -40, 0, -34, 34, -17, 16); zoneRect(80, -18, 0, -5, 5, -5, 5);   //
 const LOT0 = { x: -122, z: -78, a: PI / 2 }; zoneRect(LOT0.x, LOT0.z, LOT0.a, -19, 19, -16, 10);   // the original car lot, on the west edge of the city
 zoneRect(370, 135, 0, -88, 88, -62, 48); zoneRect(197, 160, 0, -42, 42, -104, 76); zoneRect(-200, 150, 0, -44, 44, -40, 38); ZONES.push({ x: 320, z: 135, hw: 60, hd: 5 });
 zoneRect(227, -124, 0, -23, 27, -54, 54);   // the water park
+zoneRect(92, 461, 0, -11, 11, -11, 11);   // the helipad
 const RHOUSES = [];
 for (const r of [260, -260, 480, -480, 0]) for (const vert of [true, false]) for (let along = -500; along <= 500; along += 42) {
   if (rnd() > 0.4) continue;
@@ -3386,7 +3387,7 @@ DEST.push({ name: 'Golf carts', x: 196, z: 80 });
 
 /* ---- town update ---- */
 function updTown(dt, hp) {
-  updSanta(dt, hp); updWaterPark(dt, hp); updGolf(dt, hp); updCarnival(dt, hp); updBigPG(dt, hp); updLift(dt); updSwings(dt); updTrack(dt, hp); updCoast(dt, hp); updLighthouse(); updFishing(dt); updBubbles(dt); updFarm(dt, hp); drawMap(dt, hp); updTires(dt);
+  updSanta(dt, hp); updWaterPark(dt, hp); updHeli(dt, hp); updGolf(dt, hp); updCarnival(dt, hp); updBigPG(dt, hp); updLift(dt); updSwings(dt); updTrack(dt, hp); updCoast(dt, hp); updLighthouse(); updFishing(dt); updBubbles(dt); updFarm(dt, hp); drawMap(dt, hp); updTires(dt);
   updDowntown(dt, hp);
   // chocolate milk
   const reachC = P.car ? 3.4 : 2.3;
@@ -4242,38 +4243,98 @@ function makePlane(col, stripe) {
   for (const [x, z] of [[0, 4], [-1.6, -0.4], [1.6, -0.4]]) { cyl(body, darkM, 0.08, 1.2, x, -1.3, z); const w = new T.Mesh(new T.CylinderGeometry(0.4, 0.4, 0.3, 12).rotateZ(PI / 2), darkM); w.position.set(x, -1.75, z); body.add(w); }
   return { g, body, prop };
 }
-const PLANE = Object.assign(makePlane(0xf4f4f4, 0xd6362f), { t: 0, seg: 0, segs: [] });
+// two planes take turns: one leaves about every minute. Each has its own gate, stairs and taxi route.
+const PLANES = [];
 { const P3 = (x, y, z) => new T.Vector3(x, y, z), sg = (pts, dur, ease) => ({ curve: new T.CatmullRomCurve3(pts), dur, ease });
-  PLANE.segs = [
-    sg([P3(160, 0, 500), P3(172, 0, 503), P3(186, 0, 510), P3(200, 0, 512)], 6, 0),
-    sg([P3(200, 0, 512), P3(270, 0, 512), P3(340, 2, 512), P3(410, 14, 512)], 8, 1),
+  const up = () => [sg([P3(200, 0, 512), P3(270, 0, 512), P3(340, 2, 512), P3(410, 14, 512)], 8, 1),
     sg([P3(410, 14, 512), P3(470, 34, 470), P3(500, 55, 250), P3(500, 65, -150), P3(400, 72, -470), P3(0, 78, -505), P3(-400, 75, -470), P3(-505, 70, -150), P3(-500, 62, 250), P3(-400, 50, 470), P3(-150, 34, 495), P3(60, 16, 515), P3(170, 3, 513), P3(215, 0, 512)], 66, 0),
-    sg([P3(215, 0, 512), P3(270, 0, 512), P3(310, 0, 512)], 6, 2),
-    sg([P3(310, 0, 512), P3(318, 0, 505), P3(300, 0, 497), P3(240, 0, 497), P3(185, 0, 497), P3(150, 0, 497), P3(140, 0, 502), P3(160, 0, 500)], 16, 0),
-    { park: true, dur: 22 }];
-  PLANE.seg = 5; PLANE.t = 10; }
-function planeAt() { const s = PLANE.segs[PLANE.seg]; if (s.park) return { p: v.set(160, 0, 500), yaw: PI / 2, park: true };
-  let f = clamp(PLANE.t / s.dur, 0, 1); if (s.ease === 1) f = f * f; else if (s.ease === 2) f = 1 - (1 - f) * (1 - f);
+    sg([P3(215, 0, 512), P3(270, 0, 512), P3(310, 0, 512)], 6, 2)];
+  const mk = (col, stripe, gate, stair, exit, out, back, startSeg, startT) => { const pl = Object.assign(makePlane(col, stripe), { t: startT, seg: startSeg, gate, exit, done: false });
+    pl.segs = [sg(out, 6, 0), ...up(), sg(back, 16, 0), { park: true, dur: 22 }];
+    pl.stair = new T.Group(); scene.add(pl.stair); for (let i = 0; i < 6; i++) part(pl.stair, lam(0xdddddd), 1.4, 0.18, 0.5, 0, 0.3 + i * 0.4, -i * 0.45); part(pl.stair, lam(stripe), 0.1, 2.8, 3.2, 0.75, 1.4, -1.2); pl.stair.position.set(stair[0], 0, stair[1]);
+    pl.ride = { name: 'Plane', look: true, autoExit: true, canExit: () => pl.seg === 5 && pl.done, exit: () => ({ x: exit[0], z: exit[1] }),
+      seat() { return v.set(pl.g.position.x + Math.sin(pl.g.rotation.y) * 1.5, pl.g.position.y + pl.body.position.y + 1.2, pl.g.position.z + Math.cos(pl.g.rotation.y) * 1.5); } };
+    PLANES.push(pl); return pl; };
+  // the red one at the near gate, and a yellow one at the gate by the terminal, half a trip behind
+  mk(0xf4f4f4, 0xd6362f, [160, 500], [160, 503.5], [152, 496],
+    [P3(160, 0, 500), P3(172, 0, 503), P3(186, 0, 510), P3(200, 0, 512)],
+    [P3(310, 0, 512), P3(318, 0, 505), P3(300, 0, 497), P3(240, 0, 497), P3(185, 0, 497), P3(150, 0, 497), P3(140, 0, 502), P3(160, 0, 500)], 5, 10);
+  mk(0xffd31a, 0x2a6fe0, [138, 516], [138, 519.5], [142, 523],
+    [P3(138, 0, 516), P3(152, 0, 517), P3(176, 0, 516), P3(200, 0, 512)],
+    [P3(310, 0, 512), P3(318, 0, 505), P3(300, 0, 497), P3(240, 0, 497), P3(210, 0, 501), P3(196, 0, 514), P3(172, 0, 521), P3(148, 0, 522), P3(130, 0, 519), P3(138, 0, 516)], 2, 36); }
+const PLANE = PLANES[0], PLANE_RIDE = PLANE.ride;
+function planeAt(pl) { const s = pl.segs[pl.seg]; if (s.park) return { p: v.set(pl.gate[0], 0, pl.gate[1]), yaw: PI / 2, park: true };
+  let f = clamp(pl.t / s.dur, 0, 1); if (s.ease === 1) f = f * f; else if (s.ease === 2) f = 1 - (1 - f) * (1 - f);
   const p = s.curve.getPointAt(f), q2 = s.curve.getTangentAt(Math.min(f, 0.999)); return { p: v.set(p.x, p.y, p.z), yaw: Math.atan2(q2.x, q2.z), pitch: Math.atan2(q2.y, Math.hypot(q2.x, q2.z)) }; }
-const PLANE_RIDE = { name: 'Plane', look: true, autoExit: true, canExit: () => PLANE.seg === 5 && PLANE.done, exit: () => ({ x: 152, z: 496 }),
-  seat() { const b = PLANE.body; return v.set(PLANE.g.position.x + Math.sin(PLANE.g.rotation.y) * 1.5, PLANE.g.position.y + b.position.y + 1.2, PLANE.g.position.z + Math.cos(PLANE.g.rotation.y) * 1.5); } };
-const PSTAIR = new T.Group(); scene.add(PSTAIR); { for (let i = 0; i < 6; i++) part(PSTAIR, lam(0xdddddd), 1.4, 0.18, 0.5, 0, 0.3 + i * 0.4, -i * 0.45); part(PSTAIR, lam(0xd6362f), 0.1, 2.8, 3.2, 0.75, 1.4, -1.2); PSTAIR.position.set(160, 0, 503.5); }
+const planeWait = pl => { const s0 = pl.segs[pl.seg]; if (s0.park) return 0; let t = s0.dur - pl.t; for (let i = pl.seg + 1; i < 5; i++) t += pl.segs[i].dur; return t; };
 { const ag = place(148, 488, 0); ag.position.y = heightAt(148, 488); for (const px of [-1.5, 1.5]) { cyl(ag, lam(0xdddddd), 0.1, 3.2, px, 1.6, 0); solid(ag, px, 0, 0.15, 0.15, 3.2); }
-  timerBoard(ag, 3.6, 1.8, 0, 3.6, 0, 0, b => { const s0 = PLANE.segs[PLANE.seg]; if (s0.park) { drawTimer(b, '#2a6fe0', 'NEXT PLANE', 'HERE!', 'leaves in ' + mmss(s0.dur - PLANE.t)); return; }
-    let t = s0.dur - PLANE.t; for (let i = PLANE.seg + 1; i < 5; i++) t += PLANE.segs[i].dur; drawTimer(b, '#2a6fe0', 'NEXT PLANE', mmss(t), ''); }); }
+  timerBoard(ag, 3.6, 1.8, 0, 3.6, 0, 0, b => { const here = PLANES.find(pl => pl.segs[pl.seg].park);
+    if (here) { drawTimer(b, '#2a6fe0', 'NEXT PLANE', 'HERE!', 'leaves in ' + mmss(here.segs[5].dur - here.t)); return; }
+    drawTimer(b, '#2a6fe0', 'NEXT PLANE', mmss(Math.min(...PLANES.map(planeWait))), ''); }); }
 function updPlane(dt, hp) {
-  const ride = P.ride && P.ride.r === PLANE_RIDE; PLANE.t += dt; const s = PLANE.segs[PLANE.seg];
-  if (s.park) { PSTAIR.visible = true;
-    if (!ride && !P.car && !P.swing && !P.lift && tm > (P.rideCD || 0) && Math.hypot(P.x - 160, P.z - 503.5) < 2.2) { boardRide(PLANE_RIDE, PLANE_RIDE.seat); PLANE.done = false; PLANE.t = s.dur; toast('✈️'); }
-    if (PLANE.t >= s.dur) { PLANE.seg = 0; PLANE.t = 0; PLANE.done = false; } }
-  else { PSTAIR.visible = false; if (PLANE.t >= s.dur) { PLANE.t = 0; PLANE.seg++; if (PLANE.seg === 5) PLANE.done = true; if (PLANE.seg === 2 && (ride || Math.hypot(PLANE.g.position.x - hp.x, PLANE.g.position.z - hp.z) < 120)) noise(2.5, 0.25, 300, 900, 0.6); } }
-  const a = planeAt(); const gy = heightAt(a.p.x, a.p.z); PLANE.g.position.set(a.p.x, Math.max(gy, a.p.y + gy * (a.p.y < 1 ? 1 : 0)), a.p.z);
-  const yawPrev = PLANE.g.rotation.y; let yaw = a.yaw; PLANE.g.rotation.y = yawPrev + angDiff(yaw, yawPrev) * Math.min(1, dt * 6);
-  const turn = angDiff(PLANE.g.rotation.y, yawPrev) / Math.max(dt, 1e-3); PLANE.body.rotation.z = clamp(-turn * 0.8, -0.6, 0.6) * (a.p.y > 3 ? 1 : 0); PLANE.body.rotation.x = -(a.pitch || 0);
-  PLANE.prop.rotation.z += dt * (s.park ? 2 : 30);
-  if (ride) earn('plane');
+  for (const pl of PLANES) {
+    const ride = P.ride && P.ride.r === pl.ride; pl.t += dt; const s = pl.segs[pl.seg];
+    if (s.park) { pl.stair.visible = true;
+      if (!P.ride && !P.car && !P.swing && !P.lift && tm > (P.rideCD || 0) && Math.hypot(P.x - pl.stair.position.x, P.z - pl.stair.position.z) < 2.2) { boardRide(pl.ride, pl.ride.seat); pl.done = false; pl.t = s.dur; toast('✈️'); }
+      if (pl.t >= s.dur) { pl.seg = 0; pl.t = 0; pl.done = false; } }
+    else { pl.stair.visible = false; if (pl.t >= s.dur) { pl.t = 0; pl.seg++; if (pl.seg === 5) pl.done = true; if (pl.seg === 2 && (ride || Math.hypot(pl.g.position.x - hp.x, pl.g.position.z - hp.z) < 120)) noise(2.5, 0.25, 300, 900, 0.6); } }
+    const a = planeAt(pl); const gy = heightAt(a.p.x, a.p.z); pl.g.position.set(a.p.x, Math.max(gy, a.p.y + gy * (a.p.y < 1 ? 1 : 0)), a.p.z);
+    const yawPrev = pl.g.rotation.y; pl.g.rotation.y = yawPrev + angDiff(a.yaw, yawPrev) * Math.min(1, dt * 6);
+    const turn = angDiff(pl.g.rotation.y, yawPrev) / Math.max(dt, 1e-3); pl.body.rotation.z = clamp(-turn * 0.8, -0.6, 0.6) * (a.p.y > 3 ? 1 : 0); pl.body.rotation.x = -(a.pitch || 0);
+    pl.prop.rotation.z += dt * (s.park ? 2 : 30);
+    if (ride) earn('plane');
+    if (!ride && pl.g.position.y < 4) { const pc = pl.g.position; if (!P.car) push(P, R, pc.x, pc.z, 4.5); } }
   AIR.beacon.visible = Math.sin(tm * 4) > 0; AIR.sock.rotation.y = Math.sin(tm * 0.3) * 0.6;
-  if (!ride && PLANE.g.position.y < 4) { const pc = PLANE.g.position; if (!P.car) push(P, R, pc.x, pc.z, 4.5); }
+}
+
+/* ================= HELICOPTER: waits on its pad by the airport until you hop in, then takes you on a tour ================= */
+const HELI = { x: 92, z: 463, t: 0, fly: false, up: 0, T: 110, landed: false, yaw: PI };
+const HELI_G = new T.Group(); HELI_G.rotation.order = 'YXZ'; scene.add(HELI_G);
+const HELI_PAD_Y = heightAt(92, 463) + 0.25;
+{ const pad = place(HELI.x, HELI.z, 0); PADS.push({ x: HELI.x, z: HELI.z, hw: 7, hd: 7, h: HELI_PAD_Y });
+  const disc = new T.Mesh(new T.CylinderGeometry(7, 7.3, HELI_PAD_Y + 0.3, 24), lam(0x8a8f99)); disc.position.y = (HELI_PAD_Y + 0.3) / 2 - 0.3; pad.add(disc);
+  plate(pad, canvasMat(256, 256, (c, W, H) => { c.fillStyle = '#6a6f7a'; c.fillRect(0, 0, W, H); c.strokeStyle = '#ffd31a'; c.lineWidth = 14; c.beginPath(); c.arc(128, 128, 104, 0, 7); c.stroke();
+    c.fillStyle = '#ffffff'; c.fillRect(78, 64, 26, 128); c.fillRect(152, 64, 26, 128); c.fillRect(78, 116, 100, 24); }), 12.5, 12.5, 0, HELI_PAD_Y + 0.02, 0, 0, -PI / 2);
+  for (let i = 0; i < 10; i++) { const a = i / 10 * 2 * PI; ball(pad, new T.MeshBasicMaterial({ color: 0x3fd96b }), 0.18, 0.18, 0.18, Math.cos(a) * 6.6, HELI_PAD_Y + 0.15, Math.sin(a) * 6.6); }
+  const sg = new T.Group(); sg.position.set(0, 0, 8.6); sg.scale.setScalar(0.6); pad.add(sg); signPosts(sg, 0, 0, 'HELICOPTER RIDES', '#e8392f'); }
+{ const H = HELI_G, red = lam(0xe8392f), wht = lam(0xf4f4f4);
+  const cab = new T.Mesh(sphM, red); cab.scale.set(1.45, 1.3, 1.6); cab.position.set(0, 1.9, -0.75); H.add(cab);
+  const bub = new T.Mesh(sphM, glassM); bub.scale.set(1.45, 1.3, 1.55); bub.position.set(0, 2.05, 0.55); H.add(bub);
+  part(H, wht, 3.05, 0.25, 4.0, 0, 1.25, 0.2);
+  const boom = cyl(H, red, 0.32, 5.4, 0, 2.3, -3.9); boom.rotation.x = PI / 2 - 0.08;
+  const fin = part(H, red, 0.18, 1.5, 0.9, 0, 3.0, -6.5); fin.rotation.x = -0.3; part(H, wht, 1.6, 0.12, 0.6, 0, 2.5, -6.2);
+  for (const sx of [-1, 1]) { part(H, darkM, 0.16, 0.16, 4.4, sx * 1.15, 0.12, 0.2); for (const z of [-0.8, 1.2]) { const st = part(H, darkM, 0.1, 0.9, 0.1, sx * 1.05, 0.55, z); st.rotation.z = sx * 0.25; } }
+  cyl(H, darkM, 0.18, 0.6, 0, 3.4, 0.2);
+  HELI.rotor = new T.Group(); HELI.rotor.position.set(0, 3.75, 0.2); H.add(HELI.rotor); for (const a of [0, PI / 2]) { const b = part(HELI.rotor, darkM, 9.5, 0.08, 0.45, 0, 0, 0); b.rotation.y = a; } ball(HELI.rotor, red, 0.3, 0.2, 0.3, 0, 0.1, 0);
+  HELI.tail = new T.Group(); HELI.tail.position.set(0.25, 3.05, -6.6); H.add(HELI.tail); part(HELI.tail, darkM, 0.06, 1.8, 0.22, 0, 0, 0); part(HELI.tail, darkM, 0.06, 0.22, 1.8, 0, 0, 0); }
+const HELI_PATH = (() => { const g0 = HELI_PAD_Y, P2 = [[HELI.x, g0, HELI.z], [HELI.x, g0 + 6, HELI.z - 1], [HELI.x - 4, 24, HELI.z - 22], [60, 48, 330], [20, 58, 140], [-40, 62, 10], [-140, 58, 60], [-200, 54, 150], [-120, 56, 250], [20, 58, 160],
+    [150, 60, 20], [227, 52, -110], [300, 50, 40], [210, 46, 280], [130, 32, 420], [HELI.x + 2, g0 + 14, HELI.z + 4], [HELI.x, g0 + 3, HELI.z], [HELI.x, g0, HELI.z]];
+  const top = (x, z) => { let m = heightAt(x, z); for (const b of boxesNear(x, z)) if (Math.abs(b.x - x) < 25 && Math.abs(b.z - z) < 25) m = Math.max(m, b.top); return m; };
+  return new T.CatmullRomCurve3(P2.map(([x, y, z], i) => new T.Vector3(x, i > 2 && i < P2.length - 3 ? Math.max(y, top(x, z) + 22) : y, z)), false, 'centripetal'); })();
+const HELI_SEAT = new T.Vector3(0, 1.3, 0.75);
+const HELI_RIDE = { name: 'Helicopter', look: true, autoExit: true, canExit: () => !HELI.fly && HELI.landed,
+  seat() { HELI_G.updateMatrixWorld(true); return HELI_G.localToWorld(v.copy(HELI_SEAT)); },
+  exit: () => HELI.fly ? { x: HELI_G.position.x + 3, z: HELI_G.position.z } : { x: HELI.x + 3.5, z: HELI.z + 3 },
+  leave() { if (!HELI.landed) return; HELI.landed = false; earn('heli'); toast('🚁 Thanks for flying!'); } };
+DEST.push({ name: 'Helicopter rides', x: HELI.x, z: HELI.z + 9 });
+function updHeli(dt, hp) {
+  const near = Math.abs(hp.x - HELI.x) < 220 && Math.abs(hp.z - HELI.z) < 220, ride = P.ride && P.ride.r === HELI_RIDE;
+  if (!near && !HELI.fly && !ride) return;
+  if (ride && !HELI.fly && !HELI.landed) { HELI.up += dt; if (HELI.up > 2.2) { HELI.fly = true; HELI.t = 0; } }   // spin up, then off we go
+  const spin = HELI.fly ? 1 : ride ? Math.min(1, HELI.up / 2.2) : 0.12;
+  HELI.rotor.rotation.y += dt * 28 * spin; HELI.tail.rotation.x += dt * 40 * spin;
+  if (spin > 0.3 && (HELI.bz = (HELI.bz || 0) - dt) < 0) { HELI.bz = 0.12; if (ride || Math.hypot(HELI_G.position.x - hp.x, HELI_G.position.z - hp.z) < 60) noise(0.1, 0.08 * spin, 160, 120, 1.2); }
+  if (HELI.fly) {
+    HELI.t += dt; const f = Math.min(1, HELI.t / HELI.T), u = clamp(f - Math.sin(2 * PI * f) / (2 * PI), 0, 1);
+    const p = HELI_PATH.getPointAt(u), tg = HELI_PATH.getTangentAt(clamp(u, 0.002, 0.998)), flat = Math.hypot(tg.x, tg.z);
+    const yaw0 = HELI.yaw; if (flat > 0.3) HELI.yaw += angDiff(Math.atan2(tg.x, tg.z), HELI.yaw) * Math.min(1, dt * 2.5); const turn = angDiff(HELI.yaw, yaw0) / Math.max(dt, 1e-3);
+    HELI_G.position.copy(p); HELI_G.rotation.y = HELI.yaw; HELI_G.rotation.x = clamp(flat, 0, 1) * 0.18 * Math.min(1, p.y - HELI_PAD_Y); HELI_G.rotation.z = clamp(-turn * 0.4, -0.3, 0.3);
+    if (ride && lookId === null && Math.abs(jx) < 0.1) camYaw += angDiff(HELI.yaw, camYaw) * Math.min(1, dt * 1);
+    if (f >= 1) { HELI.fly = false; HELI.up = 0; HELI.landed = ride; } }
+  else { HELI_G.position.set(HELI.x, HELI_PAD_Y, HELI.z); HELI_G.rotation.set(0, HELI.yaw = PI, 0);
+    if (!ride && !P.car && !P.ride && !P.swing && !P.lift && tm > (P.rideCD || 0)) { const s = HELI_G.localToWorld(v.copy(HELI_SEAT));
+      if (Math.hypot(P.x - s.x, P.z - s.z) < 2.6) { boardRide(HELI_RIDE, HELI_RIDE.seat); HELI.up = 0; HELI.landed = false; toast('🚁 Hold on, here we go!'); boing(500); } }
+  }
 }
 
 /* ================= FIRE STATION + fires to put out ================= */
@@ -4753,7 +4814,7 @@ const STICKERS = [['steam', '🚂', 'Rode the steam train'], ['diesel', '🚃', 
   ['golf', '⛳', 'Played all 3 golf holes'], ['lighthouse', '🌊', 'Climbed the lighthouse'], ['wash', '🧽', 'Car wash'], ['gas', '⛽', 'Filled up with gas'], ['tires', '🔧', 'Got new tires'],
   ['taxi', '🚕', 'Gave an animal a ride'], ['chicken', '🍗', 'Chicken drive-thru'], ['buy', '🔑', 'Bought a car'], ['ski', '🎿', 'Rode the chairlift'], ['carnival', '🎡', 'Carnival ride'],
   ['play', '🏰', 'Played at the playground'], ['jump', '🚀', 'Big jump'], ['beach', '🏖️', 'Went to the beach island'], ['night', '🌙', 'Drove at night'], ['race', '🏁', 'Drove at the race track'],
-  ['farm', '🐄', 'Visited a farm'], ['stars', '⭐', '50 stars'], ['puddle', '☔', 'Splashed in a puddle'], ['balloon', '🎈', 'Hot-air balloon ride'], ['dino', '🦕', 'Found the dinosaur'], ['treasure', '💰', 'Found buried treasure'], ['mud', '🟤', 'Got muddy at the mud pit'], ['safari', '🦒', 'Saw the safari animals'], ['zoo', '🐧', 'Visited the zoo'], ['plane', '✈️', 'Flew in the airplane'], ['fire', '🚒', 'Put out a fire'], ['horse', '🐴', 'Rode a horse'], ['boat', '🚤', 'Drove a boat'], ['ducks', '🦆', 'Met the ducks and geese'], ['shipwreck', '🏴‍☠️', 'Found the shipwreck treasure'], ['icecream', '🍦', 'Got ice cream'], ['mudlap', '🏆', 'Drove a lap of the mud track'], ['slide', '💦', 'Went down a water slide'], ['santa', '🎅', 'Flew with Santa'], ['pet', '🐾', 'Adopted a pet']];
+  ['farm', '🐄', 'Visited a farm'], ['stars', '⭐', '50 stars'], ['puddle', '☔', 'Splashed in a puddle'], ['balloon', '🎈', 'Hot-air balloon ride'], ['dino', '🦕', 'Found the dinosaur'], ['treasure', '💰', 'Found buried treasure'], ['mud', '🟤', 'Got muddy at the mud pit'], ['safari', '🦒', 'Saw the safari animals'], ['zoo', '🐧', 'Visited the zoo'], ['plane', '✈️', 'Flew in the airplane'], ['fire', '🚒', 'Put out a fire'], ['horse', '🐴', 'Rode a horse'], ['boat', '🚤', 'Drove a boat'], ['ducks', '🦆', 'Met the ducks and geese'], ['shipwreck', '🏴‍☠️', 'Found the shipwreck treasure'], ['icecream', '🍦', 'Got ice cream'], ['mudlap', '🏆', 'Drove a lap of the mud track'], ['slide', '💦', 'Went down a water slide'], ['santa', '🎅', 'Flew with Santa'], ['pet', '🐾', 'Adopted a pet'], ['heli', '🚁', 'Flew in the helicopter']];
 const GOT = new Set(); try { JSON.parse(localStorage.getItem('heyguysStickers') || '[]').forEach(k => GOT.add(k)); } catch (_) {}
 function earn(k) {
   if (!started || GOT.has(k)) return; const s = STICKERS.find(s => s[0] === k); if (!s) return; GOT.add(k);
@@ -4781,7 +4842,7 @@ function updStickers(dt) {
 }
 
 /* ---------- compass: a strip across the top that shows which way you're facing and little pictures of what's ahead ---------- */
-const COMPASS_ICONS = [[/pet shop/i, '🐾'], [/santa/i, '🎅'], [/water park/i, '💦'], [/station/i, '🚉'], [/house/i, '🏠'], [/^school/i, '🏫'], [/fire station/i, '🚒'], [/^airport/i, '✈️'], [/^zoo/i, '🦁'], [/safari/i, '🦒'], [/elephant/i, '🐘'], [/polar/i, '❄️'],
+const COMPASS_ICONS = [[/helicopter/i, '🚁'], [/pet shop/i, '🐾'], [/santa/i, '🎅'], [/water park/i, '💦'], [/station/i, '🚉'], [/house/i, '🏠'], [/^school/i, '🏫'], [/fire station/i, '🚒'], [/^airport/i, '✈️'], [/^zoo/i, '🦁'], [/safari/i, '🦒'], [/elephant/i, '🐘'], [/polar/i, '❄️'],
   [/wild horse/i, '🐎'], [/ranch/i, '🐴'], [/^carnival/i, '🎡'], [/golf|clubhouse/i, '⛳'], [/lighthouse/i, '🗼'], [/fishing|pier/i, '🎣'], [/surf shop/i, '🏄'], [/beach shop/i, '🏖️'], [/crab/i, '🦀'],
   [/fish house/i, '🐟'], [/shrimp/i, '🦐'], [/kite/i, '🪁'], [/boat/i, '🛶'], [/waterfront/i, '🛍️'], [/ice cream/i, '🍦'], [/chicken/i, '🍗'], [/pizza/i, '🍕'], [/restaurant/i, '🍽️'],
   [/market/i, '🛒'], [/car wash|mud wash/i, '🧼'], [/gas/i, '⛽'], [/tire/i, '🔧'], [/balloon/i, '🎈'], [/mud pit/i, '🚜'], [/race track/i, '🏁'], [/race cars/i, '🏎️'], [/digger/i, '🚜'], [/truck|pickup|suv|monster/i, '🚙'],
