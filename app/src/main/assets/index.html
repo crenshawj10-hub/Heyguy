@@ -28,6 +28,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#aee3ff;font-family:Fr
 #tirePanel{position:fixed;inset:0;z-index:7;display:none;place-items:center;background:rgba(0,0,0,.35)}#tirePanel .tbox{background:#fff;border-radius:24px;padding:16px 18px;text-align:center;box-shadow:0 8px 0 rgba(0,0,0,.2);max-width:94vw}
 #tirePanel b{display:block;font-size:26px;color:#3d4450;margin-bottom:8px}#tireGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .tireBtn{border:0;background:#fff4c2;border-radius:18px;padding:6px 6px 8px;display:flex;flex-direction:column;align-items:center;font:700 18px Fredoka,"Trebuchet MS",sans-serif;color:#3d4450;cursor:pointer;min-width:0}.tireBtn svg{width:min(80px,16vh);height:min(80px,16vh)}.tireBtn:active{transform:scale(.93)}
+#petPanel{position:fixed;inset:0;z-index:7;display:none;place-items:center;background:rgba(0,0,0,.35)}#petPanel .tbox{background:#fff;border-radius:24px;padding:14px 18px;text-align:center;box-shadow:0 8px 0 rgba(0,0,0,.2);max-width:94vw;max-height:94vh;overflow:auto;font-family:Fredoka,"Trebuchet MS",sans-serif}
+#petPanel b{display:block;font-size:26px;color:#3d4450;margin-bottom:8px}#petKinds{display:flex;gap:12px;justify-content:center}
+.petBtn{border:4px solid transparent;background:#fff4c2;border-radius:20px;padding:4px 18px 8px;display:flex;flex-direction:column;align-items:center;font:700 20px Fredoka,"Trebuchet MS",sans-serif;color:#3d4450;cursor:pointer}.petBtn span{font-size:min(56px,11vh);line-height:1.2}.petBtn.on{border-color:#e0408a;background:#ffe3ef}.petBtn:active{transform:scale(.93)}
+#petCols{display:flex;gap:14px;justify-content:center;margin:10px 0 6px}.petSw{width:44px;height:44px;border-radius:50%;border:4px solid #fff;box-shadow:0 0 0 3px #d7dde3;cursor:pointer}.petSw.on{box-shadow:0 0 0 4px #e0408a}
+#petNm{display:flex;gap:10px;align-items:center;justify-content:center;font:700 26px Fredoka,"Trebuchet MS",sans-serif;color:#e0408a;margin:4px 0 8px}#petDice{border:0;background:#eef3f7;border-radius:14px;font-size:24px;padding:2px 10px;cursor:pointer}
+#petGo{border:0;background:#2fbf71;color:#fff;border-radius:22px;padding:10px 28px;font:700 22px Fredoka,"Trebuchet MS",sans-serif;box-shadow:0 5px 0 #1f8a51;cursor:pointer}#petClose{margin-top:10px;border:0;background:#e6e6e6;border-radius:20px;padding:6px 20px;font:700 16px Fredoka,"Trebuchet MS",sans-serif;color:#555}
 #tireClose{margin-top:10px;border:0;background:#e6e6e6;border-radius:20px;padding:8px 22px;font:700 18px Fredoka,"Trebuchet MS",sans-serif;color:#555}
 #bJump .hand{display:none}body.swing #bJump .hand{display:block}body.swing #bJump svg:first-child{display:none}body.swing #bJump{background:#ff9a3c}
 #menu{position:fixed;inset:0;z-index:8;display:none;place-items:center;background:rgba(20,40,60,.45);box-sizing:border-box;padding:calc(8px + var(--st)) calc(8px + var(--sr)) calc(8px + var(--sb)) calc(8px + var(--sl))}#menu .mbox{background:#fff;border-radius:26px;padding:18px 22px;min-width:min(420px,100%);max-width:100%;max-height:100%;box-sizing:border-box;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;box-shadow:0 8px 0 rgba(0,0,0,.2);display:grid;gap:12px;font-family:Fredoka,"Trebuchet MS",sans-serif;color:#2a4a5c}
@@ -172,6 +178,7 @@ body.lapOn #lap{top:calc(12px + var(--st))}
   <small>Stars, cars, tires and stickers are saved on this device. <a href="#" id="mAbout" style="color:#4fb3ff">About</a></small></div></div>
 <div id="about" style="position:fixed;inset:0;z-index:9;display:none;place-items:center;background:rgba(20,40,60,.45)"><div style="background:#fff;border-radius:24px;padding:18px 22px;max-width:min(460px,92vw);max-height:90vh;overflow:auto;font:500 15px Fredoka,'Trebuchet MS',sans-serif;color:#2a4a5c;text-align:center"><b style="font-size:22px">Hey Guys! Road Trip</b><p>Made with love for kids who like to drive around.</p><p style="font-size:13px;color:#5a7282">No ads, no tracking, no in-app purchases. Nothing leaves this device.</p><p style="font-size:12px;color:#6a7f8c">3D engine: three.js (MIT License, © 2010–2021 three.js authors).<br>Font: Fredoka (SIL Open Font License 1.1).</p><button class="mbtn" id="aboutX">OK</button></div></div>
 <div id="tirePanel"><div class="tbox"><b>Pick new tires!</b><div id="tireGrid"></div><button id="tireClose">Not now</button></div></div>
+<div id="petPanel"><div class="tbox"><b>Adopt a pet!</b><div id="petKinds"><button class="petBtn" data-k="cat"><span>🐱</span>Cat</button><button class="petBtn" data-k="dog"><span>🐶</span>Dog</button></div><div id="petCols"></div><div id="petNm"><span id="petNameT"></span><button id="petDice" aria-label="Pick another name">🎲</button></div><button id="petGo">Take me home!</button><br><button id="petClose">Not now</button></div></div>
 <div id="joyBase"><div id="joyKnob"></div></div>
 <button class="btn" id="bJump" aria-label="Hop"><svg viewBox="0 0 24 24"><path d="M5 15.5l7-7 7 7" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="hand" viewBox="0 0 24 24"><path fill="#fff" d="M8 11V5.5a1.5 1.5 0 0 1 3 0V10h.5V4a1.5 1.5 0 0 1 3 0v6h.5V5.5a1.5 1.5 0 0 1 3 0V14c0 4-2.5 7-6.5 7S5.5 18.5 4 15.5l-1.6-3.2a1.4 1.4 0 0 1 2.4-1.4L8 14z"/></svg></button>
 <button class="btn" id="bCar" aria-label="Get in or out of car"><span class="pr">★ 5</span><svg viewBox="0 0 24 24"><path fill="#fff" d="M6.2 6.5h11.6l2.3 5H21a1 1 0 0 1 1 1v4h-2.1a2.6 2.6 0 0 1-5.2 0H9.3a2.6 2.6 0 0 1-5.2 0H2v-4a1 1 0 0 1 1-1h.9z"/><path fill="#4fb3ff" d="M7.4 8h4v3.5H5.8zM12.8 8h3.8l1.6 3.5h-5.4z"/></svg></button>
@@ -2266,7 +2273,7 @@ CARS.push(...PICKUP_CARS, ...SUV_CARS);
 NEWLOTS.forEach((D, i) => { dealership(D, i ? SUV_CARS : PICKUP_CARS); const c = Math.cos(D.a), s = Math.sin(D.a); DEST.push({ name: D.name.charAt(0) + D.name.slice(1).toLowerCase(), x: D.x + 9 * s, z: D.z + 9 * c }); });
 
 /* ---- big kid-friendly icons on the map for car lots and the playground ---- */
-const MAP_ICONS = [[-122, -78, '#ffc21a', 'car'], [DEALERS[0].x, DEALERS[0].z, '#2a6fe0', 'truck'], [DEALERS[1].x, DEALERS[1].z, '#d6362f', 'race'], [DEALERS[2].x, DEALERS[2].z, '#ff8a1f', 'digger'], [-132, -44, '#e0408a', 'swing'], [NEWLOTS[0].x, NEWLOTS[0].z, '#1f4fb8', 'pickup'], [NEWLOTS[1].x, NEWLOTS[1].z, '#2f8a48', 'suv'], [370, 135, '#4a4f5a', 'race'], [560, -40, '#ffb000', 'beach'], [560, -440, '#1c1c22', 'light'], [-470, -400, '#4fb3ff', 'ski'], [-200, 150, '#e8392f', 'carnival'], [197, 165, '#2f8a48', 'golf'], [196, 70, '#f4e9c8', 'car'], [362, -300, '#2a6fe0', 'anchor'], [-480, 150, '#c8743a', 'paw'], [-140, 465, '#2f8a48', 'paw'], [150, 500, '#2a6fe0', 'plane'], [26, 22, '#d6362f', 'fire'], [MONSTER_LOT.x, MONSTER_LOT.z, '#6b4a2b', 'car'], [33, -137, '#3d4450', 'tire'], [548, -130, '#2f8fb0', 'tire'], [-271, -385, '#9a3b2e', 'tire'], [227, -110, '#2fb3e8', 'drop'], [-421, -398, '#d6362f', 'gift']]
+const MAP_ICONS = [[-122, -78, '#ffc21a', 'car'], [DEALERS[0].x, DEALERS[0].z, '#2a6fe0', 'truck'], [DEALERS[1].x, DEALERS[1].z, '#d6362f', 'race'], [DEALERS[2].x, DEALERS[2].z, '#ff8a1f', 'digger'], [-132, -44, '#e0408a', 'swing'], [NEWLOTS[0].x, NEWLOTS[0].z, '#1f4fb8', 'pickup'], [NEWLOTS[1].x, NEWLOTS[1].z, '#2f8a48', 'suv'], [370, 135, '#4a4f5a', 'race'], [560, -40, '#ffb000', 'beach'], [560, -440, '#1c1c22', 'light'], [-470, -400, '#4fb3ff', 'ski'], [-200, 150, '#e8392f', 'carnival'], [197, 165, '#2f8a48', 'golf'], [196, 70, '#f4e9c8', 'car'], [362, -300, '#2a6fe0', 'anchor'], [-480, 150, '#c8743a', 'paw'], [-140, 465, '#2f8a48', 'paw'], [150, 500, '#2a6fe0', 'plane'], [26, 22, '#d6362f', 'fire'], [MONSTER_LOT.x, MONSTER_LOT.z, '#6b4a2b', 'car'], [33, -137, '#3d4450', 'tire'], [548, -130, '#2f8fb0', 'tire'], [-271, -385, '#9a3b2e', 'tire'], [227, -110, '#2fb3e8', 'drop'], [62, 55, '#e0408a', 'paw'], [-421, -398, '#d6362f', 'gift']]
   .concat(SILLY.map(D => [D.x, D.z, D.col, 'silly']));
 function mapIcon(c, x, y, cc, kind) {
   const R = 15; c.save(); c.translate(x, y);
@@ -2285,6 +2292,7 @@ function mapIcon(c, x, y, cc, kind) {
   else if (kind === 'suv') { c.beginPath(); c.moveTo(-10, 3); c.lineTo(-10, -7); c.lineTo(5, -7); c.lineTo(8, -2); c.lineTo(10, -1); c.lineTo(10, 3); c.closePath(); c.fill(); c.fillStyle = '#2f8a48'; c.fillRect(-8, -5, 5, 3); c.fillRect(-2, -5, 5, 3); c.fillStyle = '#fff'; wheels(-6, 6, 3); }
   else if (kind === 'golf') { c.lineWidth = 2; c.beginPath(); c.moveTo(-3, 9); c.lineTo(-3, -9); c.stroke(); c.fillStyle = '#e8392f'; c.beginPath(); c.moveTo(-3, -9); c.lineTo(8, -5); c.lineTo(-3, -1); c.closePath(); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.ellipse(-3, 9, 6, 2, 0, 0, 7); c.fill(); }
   else if (kind === 'carnival') { c.lineWidth = 2; c.beginPath(); c.arc(0, -1, 7, 0, 7); c.stroke(); for (let i = 0; i < 4; i++) { const a = i * PI / 4; c.beginPath(); c.moveTo(Math.cos(a) * 7, -1 + Math.sin(a) * 7); c.lineTo(-Math.cos(a) * 7, -1 - Math.sin(a) * 7); c.stroke(); } c.beginPath(); c.moveTo(-5, 10); c.lineTo(0, -1); c.lineTo(5, 10); c.stroke(); }
+  else if (kind === 'paw') { c.beginPath(); c.ellipse(0, 3, 4.5, 3.8, 0, 0, 7); [[-5.5, -2], [-2, -5.5], [2, -5.5], [5.5, -2]].forEach(([a, b]) => { c.moveTo(a + 1.8, b); c.ellipse(a, b, 1.8, 2.2, 0, 0, 7); }); c.fill(); }
   else if (kind === 'drop') { c.beginPath(); c.moveTo(0, -9); c.bezierCurveTo(7, -1, 7, 8, 0, 8); c.bezierCurveTo(-7, 8, -7, -1, 0, -9); c.fill(); }
   else if (kind === 'gift') { c.fillRect(-7, -2, 14, 10); c.fillRect(-8.5, -6, 17, 4); c.fillStyle = '#ffd31a'; c.fillRect(-1.6, -6, 3.2, 14); c.beginPath(); c.ellipse(-3, -8, 3, 2, 0.4, 0, 7); c.ellipse(3, -8, 3, 2, -0.4, 0, 7); c.fill(); }
   else if (kind === 'ski') { c.beginPath(); c.moveTo(-11, 7); c.lineTo(-2, -8); c.lineTo(3, -1); c.lineTo(6, -5); c.lineTo(11, 7); c.closePath(); c.fill(); c.fillStyle = '#4fb3ff'; c.beginPath(); c.moveTo(-6, 7); c.lineTo(-2, 0); c.lineTo(1, 7); c.closePath(); c.fill(); }
@@ -3378,7 +3386,7 @@ DEST.push({ name: 'Golf carts', x: 196, z: 80 });
 
 /* ---- town update ---- */
 function updTown(dt, hp) {
-  updSanta(dt, hp); updWaterPark(dt, hp); updGolf(dt, hp); updCarnival(dt, hp); updBigPG(dt, hp); updLift(dt); updSwings(dt); updTrack(dt, hp); updCoast(dt, hp); updLighthouse(); updFishing(dt); updBubbles(dt); updFarm(dt, hp); drawMap(dt, hp); updTires(dt);
+  updSanta(dt, hp); updWaterPark(dt, hp); updPet(dt); updGolf(dt, hp); updCarnival(dt, hp); updBigPG(dt, hp); updLift(dt); updSwings(dt); updTrack(dt, hp); updCoast(dt, hp); updLighthouse(); updFishing(dt); updBubbles(dt); updFarm(dt, hp); drawMap(dt, hp); updTires(dt);
   updDowntown(dt, hp);
   // chocolate milk
   const reachC = P.car ? 3.4 : 2.3;
@@ -3936,7 +3944,7 @@ function closeMenu() { paused = false; $('menu').style.display = 'none'; wake();
 $('mAbout').addEventListener('click', e => { e.preventDefault(); $('about').style.display = 'grid'; });
 $('aboutX').addEventListener('click', () => { $('about').style.display = 'none'; });
 // the Android back button (in the app version) steps back through whatever is open, then opens the pause menu
-window.__hgBack = () => { if ($('about').style.display === 'grid') { $('about').style.display = 'none'; return; } if (MV.open) { closeMap(); return; }
+window.__hgBack = () => { if (PET.open) { petPanel(false); return; } if ($('about').style.display === 'grid') { $('about').style.display = 'none'; return; } if (MV.open) { closeMap(); return; }
   if ($('tut').style.display === 'grid') return; if ($('setup').style.display === 'grid') return; if ($('menu').style.display === 'grid') { closeMenu(); return; } if (started) openMenu(); };
 function syncMenu() { $('mGfxP').classList.toggle('on', !LOWGFX); $('mGfxF').classList.toggle('on', LOWGFX); $('mWx').textContent = WX.on ? 'On' : 'Off'; $('mWx').classList.toggle('on', WX.on); $('mNight').textContent = NIGHT.on ? 'On' : 'Off'; $('mNight').classList.toggle('on', NIGHT.on); $('mSound').textContent = muted ? 'Off' : 'On'; $('mSound').classList.toggle('on', !muted); $('mStick').classList.toggle('on', driveMode === 'stick'); $('mPedals').classList.toggle('on', driveMode === 'pedals'); }
 $('mPlay').addEventListener('click', closeMenu);
@@ -4745,7 +4753,7 @@ const STICKERS = [['steam', '🚂', 'Rode the steam train'], ['diesel', '🚃', 
   ['golf', '⛳', 'Played all 3 golf holes'], ['lighthouse', '🌊', 'Climbed the lighthouse'], ['wash', '🧽', 'Car wash'], ['gas', '⛽', 'Filled up with gas'], ['tires', '🔧', 'Got new tires'],
   ['taxi', '🚕', 'Gave an animal a ride'], ['chicken', '🍗', 'Chicken drive-thru'], ['buy', '🔑', 'Bought a car'], ['ski', '🎿', 'Rode the chairlift'], ['carnival', '🎡', 'Carnival ride'],
   ['play', '🏰', 'Played at the playground'], ['jump', '🚀', 'Big jump'], ['beach', '🏖️', 'Went to the beach island'], ['night', '🌙', 'Drove at night'], ['race', '🏁', 'Drove at the race track'],
-  ['farm', '🐄', 'Visited a farm'], ['stars', '⭐', '50 stars'], ['puddle', '☔', 'Splashed in a puddle'], ['balloon', '🎈', 'Hot-air balloon ride'], ['dino', '🦕', 'Found the dinosaur'], ['treasure', '💰', 'Found buried treasure'], ['mud', '🟤', 'Got muddy at the mud pit'], ['safari', '🦒', 'Saw the safari animals'], ['zoo', '🐧', 'Visited the zoo'], ['plane', '✈️', 'Flew in the airplane'], ['fire', '🚒', 'Put out a fire'], ['horse', '🐴', 'Rode a horse'], ['boat', '🚤', 'Drove a boat'], ['ducks', '🦆', 'Met the ducks and geese'], ['shipwreck', '🏴‍☠️', 'Found the shipwreck treasure'], ['icecream', '🍦', 'Got ice cream'], ['mudlap', '🏆', 'Drove a lap of the mud track'], ['slide', '💦', 'Went down a water slide'], ['santa', '🎅', 'Flew with Santa']];
+  ['farm', '🐄', 'Visited a farm'], ['stars', '⭐', '50 stars'], ['puddle', '☔', 'Splashed in a puddle'], ['balloon', '🎈', 'Hot-air balloon ride'], ['dino', '🦕', 'Found the dinosaur'], ['treasure', '💰', 'Found buried treasure'], ['mud', '🟤', 'Got muddy at the mud pit'], ['safari', '🦒', 'Saw the safari animals'], ['zoo', '🐧', 'Visited the zoo'], ['plane', '✈️', 'Flew in the airplane'], ['fire', '🚒', 'Put out a fire'], ['horse', '🐴', 'Rode a horse'], ['boat', '🚤', 'Drove a boat'], ['ducks', '🦆', 'Met the ducks and geese'], ['shipwreck', '🏴‍☠️', 'Found the shipwreck treasure'], ['icecream', '🍦', 'Got ice cream'], ['mudlap', '🏆', 'Drove a lap of the mud track'], ['slide', '💦', 'Went down a water slide'], ['santa', '🎅', 'Flew with Santa'], ['pet', '🐾', 'Adopted a pet']];
 const GOT = new Set(); try { JSON.parse(localStorage.getItem('heyguysStickers') || '[]').forEach(k => GOT.add(k)); } catch (_) {}
 function earn(k) {
   if (!started || GOT.has(k)) return; const s = STICKERS.find(s => s[0] === k); if (!s) return; GOT.add(k);
@@ -4773,7 +4781,7 @@ function updStickers(dt) {
 }
 
 /* ---------- compass: a strip across the top that shows which way you're facing and little pictures of what's ahead ---------- */
-const COMPASS_ICONS = [[/santa/i, '🎅'], [/water park/i, '💦'], [/station/i, '🚉'], [/house/i, '🏠'], [/^school/i, '🏫'], [/fire station/i, '🚒'], [/^airport/i, '✈️'], [/^zoo/i, '🦁'], [/safari/i, '🦒'], [/elephant/i, '🐘'], [/polar/i, '❄️'],
+const COMPASS_ICONS = [[/pet shop/i, '🐾'], [/santa/i, '🎅'], [/water park/i, '💦'], [/station/i, '🚉'], [/house/i, '🏠'], [/^school/i, '🏫'], [/fire station/i, '🚒'], [/^airport/i, '✈️'], [/^zoo/i, '🦁'], [/safari/i, '🦒'], [/elephant/i, '🐘'], [/polar/i, '❄️'],
   [/wild horse/i, '🐎'], [/ranch/i, '🐴'], [/^carnival/i, '🎡'], [/golf|clubhouse/i, '⛳'], [/lighthouse/i, '🗼'], [/fishing|pier/i, '🎣'], [/surf shop/i, '🏄'], [/beach shop/i, '🏖️'], [/crab/i, '🦀'],
   [/fish house/i, '🐟'], [/shrimp/i, '🦐'], [/kite/i, '🪁'], [/boat/i, '🛶'], [/waterfront/i, '🛍️'], [/ice cream/i, '🍦'], [/chicken/i, '🍗'], [/pizza/i, '🍕'], [/restaurant/i, '🍽️'],
   [/market/i, '🛒'], [/car wash|mud wash/i, '🧼'], [/gas/i, '⛽'], [/tire/i, '🔧'], [/balloon/i, '🎈'], [/mud pit/i, '🚜'], [/race track/i, '🏁'], [/race cars/i, '🏎️'], [/digger/i, '🚜'], [/truck|pickup|suv|monster/i, '🚙'],
@@ -4907,6 +4915,83 @@ addEventListener('contextmenu', e => e.preventDefault());
 /* ---------- loop ---------- */
 cam.position.set(-25, 22, -25); cam.lookAt(16, 0, 19);
 let last = performance.now();
+/* ================= PET SHOP: adopt a cat or a dog, and it goes everywhere with you ================= */
+const PET_KEY = 'heyguysPet';
+const PET_COLORS = { cat: [{ n: 'Tuxedo', sw: '#1c1c22' }, { n: 'Orange', main: 0xf0913a, sw: '#f0913a' }, { n: 'Gray', main: 0x8e939c, sw: '#8e939c' }],
+  dog: [{ n: 'Black', sw: '#17171c' }, { n: 'Golden', main: 0xd9a24a, tan: 0xf3d49a, sw: '#d9a24a' }, { n: 'Chocolate', main: 0x6b4026, tan: 0xc08a5a, sw: '#6b4026' }] };
+const PET_NAMES = { cat: ['Whiskers', 'Mittens', 'Pumpkin', 'Pepper', 'Luna', 'Oreo', 'Ziggy', 'Noodle', 'Socks', 'Peaches'], dog: ['Buddy', 'Biscuit', 'Scout', 'Rosie', 'Max', 'Pickles', 'Daisy', 'Rocket', 'Waffles', 'Coco'] };
+const PET = { d: null, k: null, inCar: null, chat: 8, shopNear: false, pick: { kind: 'dog', col: 0, name: 'Buddy' } };
+function petModel(d, x, z) { // build a cat or dog in the chosen colours (they share the town cat's and dog's shapes)
+  const k = d.kind === 'cat' ? makeCat(x, z) : makeWalkDog(x, z), c = PET_COLORS[d.kind][d.col] || PET_COLORS[d.kind][0];
+  const mainM = c.main ? lam(c.main) : null, tanM = c.tan ? lam(c.tan) : null;
+  k.g.traverse(o => { if (!o.isMesh) return; if (mainM && (o.material === blackM || o.material === dogM)) o.material = mainM; if (tanM && o.material === dogTan) o.material = tanM; });
+  k.kind = d.kind; k.base = k.g.scale.x; return k; }
+function setPet(d, x, z) {
+  if (PET.k) { scene.remove(PET.k.g); scene.remove(PET.k.sh); const i = BLOBS.indexOf(PET.k.sh); if (i >= 0) BLOBS.splice(i, 1); }
+  PET.d = d; PET.inCar = null; PET.k = d ? petModel(d, x, z) : null;
+  if (PET.k) { const k = PET.k; k.x = x; k.z = z; k.y = heightAt(x, z); k.yaw = 0; k.name = d.name; }
+  try { if (d) localStorage.setItem(PET_KEY, JSON.stringify(d)); } catch (_) {} }
+// the shop front: a paw-print mat by the door, a sign, and a cat and a dog waiting in the window
+const PET_SHOP = (() => { const L = CITY_LOTS.find(L => L.sign === 'PET SHOP'); if (!L) return null;
+  const off = L.d / 2 + 2, x = L.x + Math.sin(L.a) * off, z = L.z + Math.cos(L.a) * off, g = place(x, z, L.a); g.position.y = heightAt(x, z);
+  plate(g, canvasMat(128, 128, (c, W, H) => { c.fillStyle = '#ffd0e4'; c.beginPath(); c.arc(64, 64, 62, 0, 7); c.fill(); c.fillStyle = '#e0408a';
+    c.beginPath(); c.ellipse(64, 78, 24, 20, 0, 0, 7); c.fill(); [[34, 50], [52, 36], [76, 36], [94, 50]].forEach(([a, b]) => { c.beginPath(); c.ellipse(a, b, 9, 11, 0, 0, 7); c.fill(); }); }, { clear: true }), 2.6, 2.6, 0, 0.08, 0.3, 0, -PI / 2);
+  { const sg = new T.Group(); sg.position.set(-4.0, 0, 0.9); sg.scale.setScalar(0.55); g.add(sg); signPosts(sg, 0, 0, 'ADOPT A PET', '#e0408a'); }
+  const shown = [{ kind: 'cat', col: 1, x: 3.3 }, { kind: 'dog', col: 1, x: 4.9 }].map(s => { const k = petModel(s, 0, 0); g.add(k.g); k.g.position.set(s.x, 0, -0.3); k.sh.visible = false; k.b.rotation.x = -0.3; return k; });
+  DEST.push({ name: 'Pet shop', x, z: z + 2 });
+  return { x, z, g, shown }; })();
+function petPanel(open) {
+  const p = $('petPanel'); p.style.display = open ? 'grid' : 'none'; PET.open = open; if (!open) return;
+  const pk = PET.pick; $('petKinds').querySelectorAll('.petBtn').forEach(b => b.classList.toggle('on', b.dataset.k === pk.kind));
+  $('petCols').innerHTML = PET_COLORS[pk.kind].map((c, i) => `<button class="petSw${i === pk.col ? ' on' : ''}" data-i="${i}" style="background:${c.sw}" aria-label="${c.n}"></button>`).join('');
+  $('petNameT').textContent = pk.name; $('petGo').textContent = PET.d ? 'Swap pets!' : 'Take me home!'; }
+{ const p = $('petPanel');
+  p.addEventListener('pointerdown', e => { e.stopPropagation(); const t = e.target, pk = PET.pick;
+    const kb = t.closest('.petBtn'); if (kb) { e.preventDefault(); if (pk.kind !== kb.dataset.k) { pk.kind = kb.dataset.k; pk.col = 0; pk.name = PET_NAMES[pk.kind][Math.floor(Math.random() * 10)]; } (pk.kind === 'cat' ? meow : bark)(); petPanel(true); return; }
+    const sw = t.closest('.petSw'); if (sw) { e.preventDefault(); pk.col = +sw.dataset.i; ding(); petPanel(true); return; }
+    if (t.closest('#petDice')) { e.preventDefault(); const L = PET_NAMES[pk.kind].filter(n => n !== pk.name); pk.name = L[Math.floor(Math.random() * L.length)]; boing(700); petPanel(true); return; }
+    if (t.closest('#petGo')) { e.preventDefault(); const sx = PET_SHOP ? PET_SHOP.x : P.x, sz = PET_SHOP ? PET_SHOP.z + 1.5 : P.z;
+      setPet({ kind: pk.kind, col: pk.col, name: pk.name }, sx + 1.2, sz); petPanel(false); fanfare(); burst(sx + 1.2, P.y + 2, sz, 50); earn('pet');
+      toast((pk.kind === 'cat' ? '🐱 ' : '🐶 ') + pk.name + ' is coming home with you!'); setTimeout(() => PET.k && PET.k.snd(), 500); return; }
+    if (t === p || t.closest('#petClose')) petPanel(false); }); }
+function petSeat(c) { c.g.updateMatrixWorld(); return c.g.localToWorld(v.set(TAXI.k && TAXI.c === c ? c.d.w * 0.22 : 0, c.seat.y - R * 0.5, c.seat.z - 1.5)); }
+function updPet(dt) {
+  // the shop: stand on the paw-print mat to pick a pet
+  if (PET_SHOP) { const d = Math.hypot(P.x - PET_SHOP.x, P.z - PET_SHOP.z), onFoot = !P.car && !P.ride && !P.lift && !P.swing;
+    if (onFoot && d < 1.6 && !PET.shopNear && !PET.open) { PET.shopNear = true; if (PET.d) Object.assign(PET.pick, PET.d); petPanel(true); ding(); }
+    if (d > 4) PET.shopNear = false;
+    if (Math.abs(PET_SHOP.x - P.x) < 70 && Math.abs(PET_SHOP.z - P.z) < 70) PET_SHOP.shown.forEach((k, i) => { if (k.anim) k.anim(k, dt); k.head.rotation.y = Math.sin(tm * 0.8 + i * 2) * 0.5; }); }
+  if (!PET.k) { if (PET.d === null) { try { const s = JSON.parse(localStorage.getItem(PET_KEY) || 'null'); PET.d = s || false; if (s) setPet(s, P.x - 2, P.z - 1); } catch (_) { PET.d = false; } } return; }
+  const k = PET.k, c = P.car;
+  if (c && !c.train && c.seat && c.g) { // riding along in the car (or boat, or on the horse)
+    if (PET.inCar !== c) { PET.inCar = c; k.snd(); boing(650); }
+    petSeat(c); k.x = v.x; k.y = v.y; k.z = v.z; k.yaw = c.yaw; k.vx = k.vz = 0;
+    k.g.position.copy(v); k.g.rotation.y = c.yaw; k.g.scale.setScalar(RIDE_SCALE[k.kind]); k.sh.visible = false; k.legs.forEach(L => { L.rotation.x = 0; }); k.b.rotation.x = 0;
+    k.head.rotation.y = Math.sin(tm * 1.3) * 0.6; if (k.anim) k.anim(k, dt); return; }
+  if (PET.inCar) { const c2 = PET.inCar; PET.inCar = null; k.g.scale.setScalar(k.base); k.sh.visible = true;   // hop out on the far side
+    const sx = Math.cos(c2.yaw), sz = -Math.sin(c2.yaw), o = (c2.d.w || 2) / 2 + 1.2; k.x = c2.x - sx * o; k.z = c2.z - sz * o; k.y = (c2.y || 0) + 1; k.vy = 5; k.gr = false; k.vx = k.vz = 0; }
+  const onFoot = !c && !P.ride && !P.lift && !P.swing;
+  let dx = P.x - k.x, dz = P.z - k.z; const dist = Math.hypot(dx, dz);
+  if (onFoot && dist > 45) { // got left far behind (a taxi trip, a train): catch up
+    const a = Math.atan2(P.vx, P.vz) + PI; k.x = P.x + Math.sin(a) * 2.5; k.z = P.z + Math.cos(a) * 2.5; k.y = heightAt(k.x, k.z) + 1.5; k.vy = 4; k.gr = false; boing(700); k.snd(); dx = P.x - k.x; dz = P.z - k.z; }
+  const want = onFoot ? Math.max(0, Math.hypot(dx, dz) - 2.2) : 0, spd = Math.min(12, want * 3), L2 = Math.hypot(dx, dz) || 1;
+  const kk = Math.min(1, dt * (k.gr ? 5 : 0.5)); k.vx += (dx / L2 * spd - k.vx) * kk; k.vz += (dz / L2 * spd - k.vz) * kk;
+  { const ax = k.x, az = k.z; k.x += k.vx * dt; k.z += k.vz * dt; if (isWater(k.x, k.z) && !isWater(ax, az)) { k.x = ax; k.z = az; k.vx = k.vz = 0; } }
+  for (const bx of boxesNear(k.x, k.z)) pushBox(k, k.r * 0.7, bx);
+  if (onFoot) push(k, k.r * 0.6, P.x, P.z, R);
+  bound(k); vert(k, dt, heightAt(k.x, k.z));
+  const ks = Math.hypot(k.vx, k.vz);
+  if (ks > 0.3) k.yaw += angDiff(Math.atan2(k.vx, k.vz), k.yaw) * Math.min(1, dt * 8); else if (onFoot && dist < 6) k.yaw += angDiff(Math.atan2(dx, dz), k.yaw) * Math.min(1, dt * 2);
+  k.ph += dt * ks * 3.2; const sw = Math.sin(k.ph) * Math.min(0.7, ks * 0.25);
+  k.legs[0].rotation.x = sw; k.legs[3].rotation.x = sw; k.legs[1].rotation.x = -sw; k.legs[2].rotation.x = -sw;
+  k.sa += ((ks < 0.4 ? 1 : 0) - k.sa) * Math.min(1, dt * 3); if (k.tilt) k.b.rotation.x = -0.35 * k.sa;
+  k.segs.forEach((s, i) => { s.rotation.z = Math.sin(tm * 3 + i * 0.7) * 0.25; }); k.head.rotation.y = ks < 0.4 ? Math.sin(tm * 0.9) * 0.4 : 0;
+  if (k.anim) k.anim(k, dt);
+  k.g.position.set(k.x, k.y, k.z); k.g.rotation.y = k.yaw; placeBlob(k.sh, k.x, k.z, k.y, k.blob[0], k.blob[1], k.yaw);
+  PET.chat -= dt; if (PET.chat < 0) { PET.chat = 14 + Math.random() * 16; if (dist < 15) k.snd(); }
+}
+
+
 /* ================= STATIC BATCHING ================= */
 // The world is built from thousands of little parts (walls, roofs, posts, signs, trees) that never move. A moment after
 // the game starts, the still ones in each 100 m chunk get welded into a handful of big meshes, so the tablet draws a few
