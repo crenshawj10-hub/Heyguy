@@ -4957,9 +4957,11 @@ function petPanel(open) {
 function petSeat(c) { c.g.updateMatrixWorld(); return c.g.localToWorld(v.set(TAXI.k && TAXI.c === c ? c.d.w * 0.22 : 0, c.seat.y - R * 0.5, c.seat.z - 1.5)); }
 function updPet(dt) {
   // the shop: stand on the paw-print mat to pick a pet
-  if (PET_SHOP) { const d = Math.hypot(P.x - PET_SHOP.x, P.z - PET_SHOP.z), onFoot = !P.car && !P.ride && !P.lift && !P.swing;
-    if (onFoot && d < 1.6 && !PET.shopNear && !PET.open) { PET.shopNear = true; if (PET.d) Object.assign(PET.pick, PET.d); petPanel(true); ding(); }
-    if (d > 4) PET.shopNear = false;
+  if (PET_SHOP) { const c0 = P.car, px = c0 ? c0.x : P.x, pz = c0 ? c0.z : P.z, d = Math.hypot(px - PET_SHOP.x, pz - PET_SHOP.z);
+    const ready = !P.ride && !P.lift && !P.swing && (!c0 || (!c0.train && Math.abs(c0.spd) < 1.5));   // on foot, or pulled up out front in a car
+    if (ready && d < (c0 ? 5.5 : 2.4) && !PET.shopNear && !PET.open) { PET.shopNear = true; if (PET.d) Object.assign(PET.pick, PET.d); petPanel(true); ding(); }
+    if (d > (c0 ? 9 : 5)) PET.shopNear = false;
+    if (d < 14 && !PET.hinted && !PET.open && !PET.shopNear) { PET.hinted = true; toast('🐾 Roll onto the paw mat to adopt a pet!'); } if (d > 30) PET.hinted = false;
     if (Math.abs(PET_SHOP.x - P.x) < 70 && Math.abs(PET_SHOP.z - P.z) < 70) PET_SHOP.shown.forEach((k, i) => { if (k.anim) k.anim(k, dt); k.head.rotation.y = Math.sin(tm * 0.8 + i * 2) * 0.5; }); }
   if (!PET.k) { if (PET.d === null) { try { const s = JSON.parse(localStorage.getItem(PET_KEY) || 'null'); PET.d = s || false; if (s) setPet(s, P.x - 2, P.z - 1); } catch (_) { PET.d = false; } } return; }
   const k = PET.k, c = P.car;
