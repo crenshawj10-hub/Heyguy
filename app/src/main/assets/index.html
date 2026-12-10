@@ -238,6 +238,7 @@ const angDiff = (a, b) => { let d = (a - b) % (2 * PI); if (d > PI) d -= 2 * PI;
 let LOWGFX = (() => { try { const v = localStorage.getItem('heyguysLow'); if (v !== null) return v === '1'; } catch (_) {} return /Silk|Kindle|\bKF[A-Z]{2,5}\b/i.test(navigator.userAgent); })();
 let VIEWR = 400;
 const renderer = new T.WebGLRenderer({ antialias: !LOWGFX, powerPreference: 'high-performance' });
+renderer.debug.checkShaderErrors = false;   // skip the slow shader log check while loading
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
 $('game').appendChild(renderer.domElement);
 const scene = new T.Scene();
@@ -483,7 +484,8 @@ for (const r of RAMPS) {
 const blobTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); const g = x.createRadialGradient(32, 32, 2, 32, 32, 31); g.addColorStop(0, 'rgba(0,0,0,.42)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); })();
 const blobM = new T.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
 const blobG = new T.PlaneGeometry(1, 1).rotateX(-PI / 2);
-function blob() { const m = new T.Mesh(blobG, blobM); scene.add(m); return m; }
+const BLOBS = [], HGS = [];
+function blob() { const m = new T.Mesh(blobG, blobM); scene.add(m); BLOBS.push(m); return m; }
 function placeBlob(m, x, z, y, sx, sz, yaw) { const g = heightAt(x, z); m.position.set(x, g + 0.08, z); const k = Math.max(0.35, 1 - (y - g) * 0.08); m.scale.set(sx * k, 1, sz * k); m.rotation.y = yaw || 0; }
 
 /* ---------- trees + clouds ---------- */
@@ -552,17 +554,17 @@ cloudIM.frustumCulled = false; scene.add(cloudIM);
 const furTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), d = x.createImageData(64, 64);
   for (let i = 0; i < 4096; i++) { const g = Math.random() * 255; d.data[i * 4] = d.data[i * 4 + 1] = d.data[i * 4 + 2] = g; d.data[i * 4 + 3] = 255; }
   x.putImageData(d, 0, 0); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(8, 4); t.magFilter = T.NearestFilter; return t; })();
-const sphG = new T.SphereGeometry(1, 22, 16);
+const sphG = new T.SphereGeometry(1, 13, 9), hgG = new T.SphereGeometry(1, 18, 13), sphM = new T.SphereGeometry(1, 16, 11);   // little round props / the fuzzy heyguys
 function makeHeyguy(hex) {
   const root = new T.Group(), sq = new T.Group(), roll = new T.Group(); root.add(sq); sq.add(roll);
   const base = new T.Color(hex);
-  const core = new T.Mesh(sphG, new T.MeshLambertMaterial({ color: base.clone().offsetHSL(0, 0, -0.07) })); core.scale.setScalar(R); roll.add(core);
+  const core = new T.Mesh(hgG, new T.MeshLambertMaterial({ color: base.clone().offsetHSL(0, 0, -0.07) })); core.scale.setScalar(R); roll.add(core);
   for (let i = 1; i <= 6; i++) {
     const m = new T.MeshLambertMaterial({ color: base.clone().offsetHSL(0, 0, 0.022 * i), alphaMap: furTex, alphaTest: 0.12 + i * 0.13 });
-    const s = new T.Mesh(sphG, m); s.scale.setScalar(R * (1 + i * 0.065)); roll.add(s);
+    const s = new T.Mesh(hgG, m); s.scale.setScalar(R * (1 + i * 0.065)); roll.add(s);
   }
   scene.add(root);
-  return { root, sq, roll, sh: blob(), s: 0, sv: 0 };
+  const hg = { root, sq, roll, sh: blob(), s: 0, sv: 0, lod: 0 }; HGS.push(hg); return hg;
 }
 function spring(o, dt) { o.sv += (-200 * o.s - 10 * o.sv) * dt; o.s = clamp(o.s + o.sv * dt, -0.4, 0.4); }
 function poseHG(h, x, y, z) { h.root.position.set(x, y + R * (1 + h.s), z); h.sq.scale.set(1 - h.s * 0.5, 1 + h.s, 1 - h.s * 0.5); }
@@ -713,7 +715,7 @@ const blackM = lam(0x1c1c22), catWhite = lam(0xf6f6f2), noseM = lam(0xff9fb5), e
 const earG = new T.ConeGeometry(0.14, 0.3, 4), legG = new T.CylinderGeometry(0.1, 0.09, 0.72, 8).translate(0, -0.36, 0), tailG = new T.CylinderGeometry(0.07, 0.08, 0.34, 6).translate(0, 0.17, 0);
 function makeCat(hx, hz) {
   const g = new T.Group(), b = new T.Group(); g.add(b); g.scale.setScalar(0.8);
-  const sp = (m, sx, sy, sz, x, y, z, par) => { const o = new T.Mesh(sphG, m); o.scale.set(sx, sy, sz); o.position.set(x, y, z); (par || b).add(o); return o; };
+  const sp = (m, sx, sy, sz, x, y, z, par) => { const o = new T.Mesh(sphM, m); o.scale.set(sx, sy, sz); o.position.set(x, y, z); (par || b).add(o); return o; };
   sp(blackM, 0.5, 0.45, 0.85, 0, 0.95, 0); sp(catWhite, 0.36, 0.32, 0.6, 0, 0.72, 0.1); sp(catWhite, 0.34, 0.4, 0.26, 0, 1.0, 0.62);
   const head = new T.Group(); head.position.set(0, 1.45, 0.85); b.add(head);
   sp(blackM, 0.42, 0.38, 0.38, 0, 0, 0, head); sp(catWhite, 0.24, 0.17, 0.16, 0, -0.12, 0.3, head); sp(catWhite, 0.08, 0.16, 0.1, 0, 0.12, 0.32, head); sp(noseM, 0.05, 0.04, 0.04, 0, -0.05, 0.44, head);
@@ -2419,14 +2421,14 @@ function bBanana(body) { const y2 = lam(0xffe14a); for (let i = 0; i < 5; i++) b
 function bMelon(body) { const m = canvasMat(256, 64, (c, W, H) => { for (let i = 0; i < 16; i++) { c.fillStyle = i % 2 ? '#2f7a2a' : '#5fbf3a'; c.fillRect(i * 16, 0, 16, H); } }); const g = new T.Mesh(sphG, m); g.scale.set(1.25, 1.0, 2.2); g.position.y = 1.15; body.add(g);
   return { seat: V3(0, 2.25, -0.3), paint: lam(0x5fbf3a) }; }
 function bPineapple(body) { const m = canvasMat(128, 128, (c, W, H) => { c.fillStyle = '#e8a33c'; c.fillRect(0, 0, W, H); c.strokeStyle = '#a8701f'; c.lineWidth = 4; for (let i = -128; i < 256; i += 24) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i + 128, H); c.stroke(); c.beginPath(); c.moveTo(i + 128, 0); c.lineTo(i, H); c.stroke(); } });
-  const p = new T.Mesh(sphG, m); p.scale.set(1.05, 1.3, 1.6); p.position.y = 1.45; body.add(p); for (let i = 0; i < 6; i++) { const lf = new T.Mesh(new T.ConeGeometry(0.2, 1.3, 5), lam(0x3f9a3a)); lf.position.set(Math.cos(i) * 0.2, 3.1, Math.sin(i) * 0.2 - 0.6); lf.rotation.set(Math.sin(i) * 0.4, 0, Math.cos(i) * 0.4); body.add(lf); }
+  const p = new T.Mesh(sphM, m); p.scale.set(1.05, 1.3, 1.6); p.position.y = 1.45; body.add(p); for (let i = 0; i < 6; i++) { const lf = new T.Mesh(new T.ConeGeometry(0.2, 1.3, 5), lam(0x3f9a3a)); lf.position.set(Math.cos(i) * 0.2, 3.1, Math.sin(i) * 0.2 - 0.6); lf.rotation.set(Math.sin(i) * 0.4, 0, Math.cos(i) * 0.4); body.add(lf); }
   return { seat: V3(0, 2.0, 1.4), paint: lam(0xe8a33c) }; }
 function bDino(body) { const g = lam(0x5fbf3a), o = lam(0xff8a1f); ball(body, g, 0.95, 0.85, 1.7, 0, 1.3, -0.2); const neck = ball(body, g, 0.4, 0.8, 0.4, 0, 2.1, 1.2); neck.rotation.x = 0.5; ball(body, g, 0.5, 0.45, 0.75, 0, 2.75, 1.75);
   for (const sx of [-1, 1]) { ball(body, eyeWhite, 0.12, 0.14, 0.06, sx * 0.3, 2.9, 2.2); ball(body, pupilM, 0.06, 0.08, 0.04, sx * 0.3, 2.9, 2.25); }
   const tail = new T.Mesh(new T.ConeGeometry(0.5, 2.4, 10).rotateX(-PI / 2), g); tail.position.set(0, 1.2, -2.6); body.add(tail);
   for (let i = 0; i < 5; i++) { const sp = new T.Mesh(new T.ConeGeometry(0.22, 0.5, 4), o); sp.position.set(0, 2.15 - Math.abs(i - 2) * 0.08, -1.4 + i * 0.6); body.add(sp); } return { seat: V3(0, 2.25, -0.6), paint: g }; }
 function bPumpkin(body) { const m = canvasMat(256, 64, (c, W, H) => { for (let i = 0; i < 10; i++) { c.fillStyle = i % 2 ? '#e8761a' : '#ff8a1f'; c.fillRect(i * W / 10, 0, W / 10 + 1, H); } });
-  const p = new T.Mesh(sphG, m); p.scale.set(1.3, 1.0, 1.5); p.position.y = 1.35; body.add(p); cyl(body, lam(0x3f7a2a), 0.15, 0.6, 0, 2.5, 0); return { seat: V3(0, 2.55, -0.6), paint: lam(0xff8a1f) }; }
+  const p = new T.Mesh(sphM, m); p.scale.set(1.3, 1.0, 1.5); p.position.y = 1.35; body.add(p); cyl(body, lam(0x3f7a2a), 0.15, 0.6, 0, 2.5, 0); return { seat: V3(0, 2.55, -0.6), paint: lam(0xff8a1f) }; }
 const sc2 = (name, label, build, o) => mk(Object.assign({ name, label, build, len: 4.4, w: 2.3, wr: 0.45, bh: 1.4, max: 26, acc: 18, turn: 2.5 }, o || {}));
 const SILLY_CARS = [
   [sc2('tub', 'Bathtub car', bTub), sc2('shoe', 'Sneaker car', bShoe), sc2('burger', 'Hamburger car', bBurger, { len: 3.6, w: 2.5 }), sc2('cupcake', 'Cupcake car', bCupcake, { len: 3.2, w: 2.5 }), sc2('pickle', 'Pickle car', bPickle, { len: 4.8 })],
@@ -4539,7 +4541,7 @@ const CITY_LANDMARKS = [
 let RAIL_CLEAR = 8;
 { // lots along every city street: front faces the road
   let seed = 4242; const r = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  const hitB = (x, z, m) => BOXES.some(b => { if (b.top < 0.4 || b.street) return false; const dx = x - b.x, dz = z - b.z, ca = Math.cos(b.a), sa = Math.sin(b.a); return Math.abs(dx * ca - dz * sa) < b.hx + m && Math.abs(dx * sa + dz * ca) < b.hz + m; });
+  const hitB = (x, z, m) => boxesNear(x, z).some(b => { if (b.top < 0.4 || b.street) return false; const dx = x - b.x, dz = z - b.z, ca = Math.cos(b.a), sa = Math.sin(b.a); return Math.abs(dx * ca - dz * sa) < b.hx + m && Math.abs(dx * sa + dz * ca) < b.hz + m; });
   const ok = (cx, cz, a, w, d) => { const c = Math.cos(a), s = Math.sin(a); let lo = 99, hi = -99;
     for (let lx = -w / 2 - 1; lx <= w / 2 + 1; lx += 1.5) for (let lz = -d / 2 - 1; lz <= d / 2 + 1; lz += 1.5) { const x = cx + lx * c + lz * s, z = cz - lx * s + lz * c;
       if (roadDist(x, z) < 6 || onRoadXZ(x, z) || hitB(x, z, 1.5) || zoneMask(x, z, 0.5) > 0 || railDist(x, z) < RAIL_CLEAR || isWater(x, z)) return false; const h = hillsAt(x, z); lo = Math.min(lo, h); hi = Math.max(hi, h); }
@@ -4905,6 +4907,144 @@ addEventListener('contextmenu', e => e.preventDefault());
 /* ---------- loop ---------- */
 cam.position.set(-25, 22, -25); cam.lookAt(16, 0, 19);
 let last = performance.now();
+/* ================= STATIC BATCHING ================= */
+// The world is built from thousands of little parts (walls, roofs, posts, signs, trees) that never move. A moment after
+// the game starts, the still ones in each 100 m chunk get welded into a handful of big meshes, so the tablet draws a few
+// hundred things a frame instead of a couple of thousand. Anything the game later moves, hides, recolours or re-parents
+// is noticed the moment it happens and quietly goes back to drawing on its own.
+const SB = { frames: 0, snap: null, queue: null, rec: new Map(), reloc: new Map(), touched: new Set(), mtouched: new Set(), matMembers: new Map(), dirtyIdx: new Set(),
+  off: (() => { try { return localStorage.getItem('heyguysSB') === '0'; } catch (_) { return false; } })(), mats: {}, chunkSet: new Set(CHUNKS), noBake: new Set([HOUSE_WIN, ...CITY_WIN]), stats: { meshes: 0, items: 0, batches: 0, ms: 0 } };
+const sbPlain = m => (m.type === 'MeshLambertMaterial' || m.type === 'MeshBasicMaterial') && !SB.noBake.has(m) && !m.map && !m.alphaMap && !m.lightMap && !m.aoMap && !m.envMap && !m.specularMap &&
+  !m.vertexColors && !m.transparent && !m.alphaTest && m.opacity === 1 && m.visible && m.fog && !m.wireframe && !m.polygonOffset && m.depthTest && m.depthWrite && m.colorWrite && m.blending === T.NormalBlending &&
+  (m.type === 'MeshBasicMaterial' || (!m.emissiveMap && m.emissive.r + m.emissive.g + m.emissive.b === 0));
+function sbMat(type, side) { const k = type + side; return SB.mats[k] || (SB.mats[k] = type === 'MeshLambertMaterial' ? new T.MeshLambertMaterial({ vertexColors: true, side }) : new T.MeshBasicMaterial({ vertexColors: true, side })); }
+function sbChain(o) { // the meshes and groups between this mesh and its chunk (or the scene); null if it can't be welded
+  const chain = []; let p = o;
+  while (p && p !== scene && !SB.chunkSet.has(p)) { if (!p.visible || p.layers.mask !== 1 || p.userData.sbNo) return null; chain.push(p); p = p.parent; }
+  return p ? { chain, box: p } : null; }
+function sbOK(o) {
+  if (!o.isMesh || o.isSkinnedMesh || !o.material || Array.isArray(o.material) || o.material.transparent || o.renderOrder) return false;
+  if (!o.isInstancedMesh && !o.frustumCulled) return false;
+  if (o.isInstancedMesh && (o.count > 3000 || o.instanceMatrix.isInterleavedBufferAttribute)) return false;
+  if (o.onBeforeRender !== T.Object3D.prototype.onBeforeRender || o.material.onBeforeCompile !== T.Material.prototype.onBeforeCompile) return false;
+  const g = o.geometry, a = g && g.attributes; if (!g || !g.isBufferGeometry || !a.position || !a.normal || a.position.isInterleavedBufferAttribute || a.normal.isInterleavedBufferAttribute || g.morphAttributes.position || g.drawRange.start || g.drawRange.count !== Infinity) return false;
+  if (o.material.map && (!a.uv || a.uv.isInterleavedBufferAttribute)) return false;
+  if (o.isInstancedMesh) return true;
+  if (!g.boundingSphere) g.computeBoundingSphere(); return g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() < 40; }
+const sbDef = (obj, k, touch) => { let val = obj[k]; Object.defineProperty(obj, k, { get: () => val, set: n => { val = n; touch(); }, configurable: true, enumerable: true }); };
+function sbHook(o) { // remember how it is now, and get told whenever the game changes it
+  const old = o.userData.__sb;
+  if (old) { if (old.free) { old.p.copy(o.position); old.q.copy(o.quaternion); old.s.copy(o.scale); old.vis = o.visible; old.par = o.parent; old.mat = o.material; old.geo = o.geometry; old.free = false;
+      if (o.isInstancedMesh) { old.cnt = o.count; old.imv = o.instanceMatrix.version; old.icv = o.instanceColor ? o.instanceColor.version : -1; } o.matrixAutoUpdate = false; } return; }
+  const u = o.userData.__sb = { p: o.position.clone(), q: o.quaternion.clone(), s: o.scale.clone(), vis: o.visible, par: o.parent, mat: o.material, geo: o.geometry, free: false };
+  const touch = () => SB.touched.add(o);
+  for (const vec of [o.position, o.scale]) for (const k of ['x', 'y', 'z']) sbDef(vec, k, touch);
+  const rc = o.rotation._onChangeCallback, qc = o.quaternion._onChangeCallback; o.rotation._onChange(() => { rc(); touch(); }); o.quaternion._onChange(() => { qc(); touch(); });
+  for (const k of o.isMesh ? ['visible', 'parent', 'material', 'geometry'] : ['visible', 'parent']) sbDef(o, k, touch);
+  if (o.isInstancedMesh) { u.cnt = o.count; u.imv = o.instanceMatrix.version; u.icv = o.instanceColor ? o.instanceColor.version : -1; sbDef(o, 'count', touch); sbDef(o, 'instanceColor', touch);
+    for (const at of [o.instanceMatrix, o.instanceColor]) if (at) Object.defineProperty(at, 'needsUpdate', { set(v) { if (v === true) { this.version++; touch(); } }, configurable: true }); }
+  o.matrixAutoUpdate = false; }
+function sbHookMat(m) { // a baked colour has to notice if the game recolours the material later
+  if (SB.matMembers.has(m)) return; SB.matMembers.set(m, new Set()); m.userData.__sbc = m.color.getHex(); m.userData.__sbs = m.side;
+  const touch = () => SB.mtouched.add(m);
+  for (const k of ['r', 'g', 'b']) sbDef(m.color, k, touch);
+  for (const k of ['visible', 'map', 'transparent', 'opacity', 'side']) sbDef(m, k, touch);
+  if (m.emissive) for (const k of ['r', 'g', 'b']) sbDef(m.emissive, k, touch); }
+const sbV = new T.Vector3(), sbN = new T.Matrix3(), sbM = new T.Matrix4(), sbC = new T.Color();
+function sbBuild(box, items, mat, bake) { // items: { o, e (world matrix), c (colour) }
+  let nv = 0, ni = 0; for (const it of items) { const g = it.o.geometry; nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
+  const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = bake ? new Float32Array(nv * 3) : null, uv = mat.map ? new Float32Array(nv * 2) : null, idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+  const batch = new T.Mesh(new T.BufferGeometry(), bake ? sbMat(mat.type, mat.side) : mat); batch.matrixAutoUpdate = false; batch.userData.sbNo = true;
+  let vo = 0, io = 0;
+  for (const it of items) { const o = it.o, g = o.geometry, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, I = g.index, n = P.count, e = it.e, c = it.c; sbN.getNormalMatrix(e);
+    const flip = e.determinant() < 0;
+    for (let i = 0; i < n; i++) { const j = (vo + i) * 3; sbV.fromBufferAttribute(P, i).applyMatrix4(e); pos[j] = sbV.x; pos[j + 1] = sbV.y; pos[j + 2] = sbV.z;
+      sbV.fromBufferAttribute(N, i).applyMatrix3(sbN).normalize(); nor[j] = sbV.x; nor[j + 1] = sbV.y; nor[j + 2] = sbV.z;
+      if (col) { col[j] = c.r; col[j + 1] = c.g; col[j + 2] = c.b; }
+      if (uv) { uv[(vo + i) * 2] = U.getX(i); uv[(vo + i) * 2 + 1] = U.getY(i); } }
+    const cnt = I ? I.count : n, start = io;
+    for (let k = 0; k < cnt; k += 3) { const a = I ? I.getX(k) : k, b = I ? I.getX(k + 1) : k + 1, d = I ? I.getX(k + 2) : k + 2;
+      idx[io++] = vo + a; idx[io++] = vo + (flip ? d : b); idx[io++] = vo + (flip ? b : d); }
+    let r = SB.rec.get(o); if (!r) SB.rec.set(o, r = { mask: o.layers.mask, parts: [] }); r.parts.push({ batch, start, count: cnt });
+    if (bake) SB.matMembers.get(o.material).add(o);
+    vo += n; }
+  const bg = batch.geometry; bg.setAttribute('position', new T.BufferAttribute(pos, 3)); bg.setAttribute('normal', new T.BufferAttribute(nor, 3));
+  if (col) bg.setAttribute('color', new T.BufferAttribute(col, 3)); if (uv) bg.setAttribute('uv', new T.BufferAttribute(uv, 2));
+  bg.setIndex(new T.BufferAttribute(idx, 1)); bg.computeBoundingSphere(); box.add(batch); batch.updateMatrixWorld(true);
+  for (const k in bg.attributes) bg.attributes[k].onUpload(function () { this.array = null; });   // the graphics chip has its own copy; free ours (the index stays, for un-welding)
+  SB.stats.batches++; SB.stats.items += items.length; }
+function sbItems(o) { // one item per mesh, or one per copy of an instanced mesh, with where it stands
+  const m = o.material, out = [];
+  if (!o.isInstancedMesh) { const e = o.matrixWorld.elements; out.push({ o, e: o.matrixWorld, c: m.color, x: e[12], z: e[14] }); return out; }
+  for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, sbM); const e = new T.Matrix4().multiplyMatrices(o.matrixWorld, sbM);
+    let c = m.color; if (o.instanceColor) { o.getColorAt(i, sbC); c = sbC.clone().multiply(m.color); }
+    out.push({ o, e, c, x: e.elements[12], z: e.elements[14] }); }
+  return out; }
+function sbTop(o) { let p = o; while (p.parent && p.parent !== scene && !SB.chunkSet.has(p.parent)) p = p.parent; return p.parent ? p : null; }
+const sbA = new T.Matrix4(), sbB = new T.Matrix4(), sbA2 = new T.Matrix4(), sbB2 = new T.Matrix4();
+function sbRelSame(p0, o0, p1, o1) { sbA.fromArray(p0).invert().multiply(sbA2.fromArray(o0)); sbB.fromArray(p1).invert().multiply(sbB2.fromArray(o1));
+  for (let i = 0; i < 16; i++) if (Math.abs(sbA.elements[i] - sbB.elements[i]) > 1e-4) return false; return true; }
+function sbRel(o, top) { return new T.Matrix4().copy(top.matrixWorld).invert().multiply(o.matrixWorld); }
+function sbLocal(top, list) { // a moving thing (a car, a train, a cow): weld its parts that stay put relative to it, and the weld rides along
+  const groups = new Map();
+  for (const o of list) { if (!o.visible || !sbOK(o)) continue; const chain = []; let p = o, ok = true; while (p !== top) { if (!p.visible || p.layers.mask !== 1 || p.userData.sbNo) { ok = false; break; } chain.push(p); p = p.parent; }
+    if (!ok) continue; const m = o.material, bake = sbPlain(m), key = bake ? m.type + m.side : m.uuid;
+    let G = groups.get(key); if (!G) groups.set(key, G = { mat: m, bake, items: [], chains: [] }); G.items.push({ o, e: sbRel(o, top), c: m.color }); G.chains.push(chain); }
+  for (const G of groups.values()) { if (G.items.length < 2) continue; G.chains.forEach(ch => ch.forEach(sbHook)); if (G.bake) G.items.forEach(it => sbHookMat(it.o.material));
+    sbBuild(top, G.items, G.mat, G.bake); for (const it of G.items) if (it.o.layers.mask) { it.o.layers.mask = 0; SB.stats.meshes++; } } }
+function sbChunk(box, list) { // weld one chunk: one mesh per kind of baked colour, one per textured material
+  const groups = new Map();
+  for (const it of list) { const m = it.o.material, bake = sbPlain(m), key = bake ? m.type + m.side : m.uuid;
+    let G = groups.get(key); if (!G) groups.set(key, G = { mat: m, bake, items: [] }); G.items.push(it); }
+  for (const G of groups.values()) { if (G.items.length < 2) continue;
+    if (G.bake) G.items.forEach(it => sbHookMat(it.o.material));
+    sbBuild(box, G.items, G.mat, G.bake); }
+  for (const it of list) if (SB.rec.has(it.o) && it.o.layers.mask) { it.o.layers.mask = 0; SB.stats.meshes++; } }  // the original stays (and keeps working) but isn't drawn
+function sbRelease(o) { // this one changed: it (and everything welded below it) draws on its own again
+  const u = o.userData.__sb; if (u) { if (u.free) return; u.free = true; } o.matrixAutoUpdate = true; o.matrixWorldNeedsUpdate = true;
+  o.traverse(c => { if (c.userData.__sb) { c.userData.__sb.free = true; c.matrixAutoUpdate = true; }
+    const r = SB.rec.get(c); if (!r) return; SB.rec.delete(c);
+    for (const p of r.parts) { p.batch.geometry.index.array.fill(0, p.start, p.start + p.count); SB.dirtyIdx.add(p.batch); }
+    c.layers.mask = r.mask; }); }
+function sbChanged(o, u) { return !o.position.equals(u.p) || !o.quaternion.equals(u.q) || !o.scale.equals(u.s) || o.visible !== u.vis || o.parent !== u.par ||
+  (o.isMesh && (o.material !== u.mat || o.geometry !== u.geo)) || (o.isInstancedMesh && (o.count !== u.cnt || o.instanceMatrix.version !== u.imv || (o.instanceColor ? o.instanceColor.version : -1) !== u.icv)); }
+function lodStep() { // far away, nobody can tell a fuzzy ball has 6 layers of fur or a shadow blob: skip them
+  const cp = cam.position, far = LOWGFX ? 45 : 75, f2 = far * far;
+  for (const b of BLOBS) { const dx = b.position.x - cp.x, dz = b.position.z - cp.z; b.layers.mask = dx * dx + dz * dz < f2 ? 1 : 0; }
+  for (const hg of HGS) { const e = hg.root.matrixWorld.elements, dx = e[12] - cp.x, dz = e[14] - cp.z, d = Math.sqrt(dx * dx + dz * dz);
+    const lod = d < (LOWGFX ? 16 : 28) ? 0 : d < (LOWGFX ? 40 : 60) ? 1 : 2; if (lod === hg.lod) continue; hg.lod = lod;
+    hg.roll.children.forEach((s, i) => { s.layers.mask = i === 0 || lod === 0 || (lod === 1 && i % 2 === 0) || (lod === 2 && i === 3) ? 1 : 0; }); } }
+function sbStep() {
+  if (!started) return; if (SB.frames % 6 === 0) lodStep(); if (SB.off) { SB.frames++; return; } SB.frames++;
+  if (SB.frames === 2) { scene.updateMatrixWorld(true); SB.snap = new Map();
+    SB.snapW = new Map(); scene.traverse(o => { if (o.isMesh) SB.snap.set(o, { e: o.matrixWorld.elements.slice(), vis: o.visible, imv: o.isInstancedMesh ? o.instanceMatrix.version : 0, cnt: o.count }); else SB.snapW.set(o, o.matrixWorld.elements.slice()); }); return; }
+  if (SB.frames === 45) { // anything that moved since the start is a mover: leave it alone
+    scene.updateMatrixWorld(true); const per = new Map(), loc = new Map(); const put = (box, it) => { let L = per.get(box); if (!L) per.set(box, L = []); L.push(it); };
+    for (const [o, s] of SB.snap) { if (o.visible !== s.vis || (o.isInstancedMesh && (o.instanceMatrix.version !== s.imv || o.count !== s.cnt)) || !sbOK(o)) continue;
+      const e = o.matrixWorld.elements; let same = true; for (let i = 0; i < 16; i++) if (Math.abs(e[i] - s.e[i]) > 1e-5) { same = false; break; }
+      if (!same) { if (o.isInstancedMesh) continue; let best = null;   // it moves: find the biggest thing it rides along with rigidly
+        for (let q = o.parent; q && q !== scene && !SB.chunkSet.has(q); q = q.parent) { const w0 = SB.snapW.get(q); if (!w0 || !sbRelSame(w0, s.e, q.matrixWorld.elements, e)) break; best = q; }
+        if (best) { let L = loc.get(best); if (!L) loc.set(best, L = []); L.push(o); } continue; }
+      const c = sbChain(o); if (!c) continue; c.chain.forEach(sbHook);
+      for (const it of sbItems(o)) put(o.isInstancedMesh || c.box === scene ? chunkAt(it.x, it.z) : c.box, it); }
+    SB.snap = SB.snapW = null; for (const [top, list] of loc) sbLocal(top, list); const hp = P.hg.root.position;
+    SB.queue = [...per.entries()].sort((a, b) => Math.hypot(a[0].userData.cx - hp.x, a[0].userData.cz - hp.z) - Math.hypot(b[0].userData.cx - hp.x, b[0].userData.cz - hp.z));
+    scene.matrixAutoUpdate = false; CHUNKS.forEach(g => { g.matrixAutoUpdate = false; }); return; }
+  if (SB.touched.size) { for (const o of SB.touched) { const u = o.userData.__sb; if (u && !u.free && sbChanged(o, u)) {
+        const rigid = !o.isMesh && o.visible === u.vis && o.parent === u.par; sbRelease(o); if (rigid && !SB.reloc.has(o)) SB.reloc.set(o, { t: SB.frames + 20, snap: null }); } }
+    SB.touched.clear(); }
+  for (const [o, R] of SB.reloc) if (SB.frames >= R.t) {   // it started moving: once it's clear which parts ride along rigidly, weld those to it
+    if (!o.parent) { SB.reloc.delete(o); continue; } o.updateMatrixWorld(true);
+    if (!R.snap) { R.snap = new Map(); o.traverse(c => { if (c !== o && c.isMesh && !c.isInstancedMesh && c.layers.mask === 1 && !c.userData.sbNo && sbOK(c)) R.snap.set(c, sbRel(c, o).elements.slice()); }); R.t = SB.frames + 40; continue; }
+    const list = []; for (const [c, r0] of R.snap) { if (!c.parent) continue; const r = sbRel(c, o).elements; let same = true; for (let i = 0; i < 16; i++) if (Math.abs(r[i] - r0[i]) > 1e-4) { same = false; break; } if (same) list.push(c); }
+    SB.reloc.delete(o); if (list.length > 1) sbLocal(o, list); }
+  if (SB.queue && SB.queue.length) { const t0 = performance.now(); const [box, list] = SB.queue.shift(); sbChunk(box, list.filter(it => { const u = it.o.userData.__sb; return u && !u.free; })); SB.stats.ms += performance.now() - t0; }
+  if (SB.mtouched.size) { for (const m of SB.mtouched) if (m.color.getHex() !== m.userData.__sbc || !m.visible || m.map || m.transparent || m.opacity !== 1 || (m.emissive && m.emissive.getHex() !== 0) || m.side !== m.userData.__sbs) {
+      for (const o of SB.matMembers.get(m) || []) if (SB.rec.has(o)) { const u = o.userData.__sb; if (u) u.free = false; sbRelease(o); } SB.matMembers.set(m, new Set()); }
+    SB.mtouched.clear(); }
+  if (SB.dirtyIdx.size) { for (const b of SB.dirtyIdx) b.geometry.index.needsUpdate = true; SB.dirtyIdx.clear(); }
+}
+
 const PERF = { t: 0, f: 0, ms: 0, done: (() => { try { return localStorage.getItem('heyguysLow') !== null; } catch (_) { return true; } })() };
 function frame(now) {
   requestAnimationFrame(frame);
@@ -4914,7 +5054,7 @@ function frame(now) {
   if (started && !paused && !PERF.done) { PERF.t += rdt; if (PERF.t > 2) { PERF.f++; PERF.ms += rdt; }
     if (PERF.t > 8) { PERF.done = true; const fps = PERF.f / Math.max(PERF.ms, 0.001); if (fps < 30 && !LOWGFX) { LOWGFX = true; applyGfx(); toast('🐇 Switched to Fast graphics'); }
       try { localStorage.setItem('heyguysLow', LOWGFX ? '1' : '0'); } catch (_) {} } }
-  if (started && !paused) update(dt);
+  if (started && !paused) { update(dt); sbStep(); }
   renderer.render(scene, cam);
 }
 requestAnimationFrame(frame);

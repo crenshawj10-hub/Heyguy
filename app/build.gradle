@@ -7,8 +7,8 @@ android {
         applicationId 'com.heyguys.roadtrip'   // permanent once published
         minSdk 24
         targetSdk 36   // Amazon requires 36 for Fire OS 16 tablets
-        versionCode 3
-        versionName "1.1"
+        versionCode 4
+        versionName "1.2"
     }
     // the GitHub build passes the signing key in; in Android Studio use Build > Generate Signed App Bundle / APK instead
     if (System.getenv('HG_KEYSTORE')) {
