@@ -1785,7 +1785,7 @@ function updDowntown(dt, hp) {
   fuelCD -= dt;
   if (P.car && !P.car.train && fuelCD < 0 && Math.abs(P.car.spd) < 4) for (const p of PUMPS) if (Math.hypot(P.car.x - p.x, P.car.z - p.z) < 3.8) { fuelCD = 10; earn('gas'); P.boost = 8; glug(); burst(p.x, 2, p.z, 20, ['#d6362f', '#ffffff', '#ffd31a']); break; }
   for (const f of RANCH_FAN) f.rotation.z += dt * 2.2;
-  updTrain(dt); updTraffic(dt); updNight(dt); updLake(dt, P.hg.root.position); updMud(dt, P.hg.root.position); updCrit(dt, P.hg.root.position); updTumble(dt, P.hg.root.position); updPlane(dt, P.hg.root.position); updFire(dt, P.hg.root.position); updWeather(dt, P.hg.root.position); updSecrets(dt, P.hg.root.position); updStickers(dt); updTaxi(dt); updChicken(dt); updLot(dt);
+  updTrain(dt); updTraffic(dt); updNight(dt); updLake(dt, P.hg.root.position); updMud(dt, P.hg.root.position); updCrit(dt, P.hg.root.position); updTumble(dt, P.hg.root.position); updFire(dt, P.hg.root.position); updWeather(dt, P.hg.root.position); updSecrets(dt, P.hg.root.position); updStickers(dt); updTaxi(dt); updChicken(dt); updLot(dt);
   // who wants a ride? (up to 3 at a time)
   TAXI.wantT = (TAXI.wantT || 0) - dt;
   if (TAXI.wantT <= 0) { TAXI.wantT = 5;
@@ -2852,7 +2852,7 @@ function updSanta(dt, hp) {
     SANTA.t += dt; const f = Math.min(1, SANTA.t / SANTA.T), u = clamp(f - Math.sin(2 * PI * f) / (2 * PI), 0, 1);
     const p = SLEIGH_PATH.getPointAt(u), tg = SLEIGH_PATH.getTangentAt(clamp(u, 0.002, 0.998));
     const yaw0 = SANTA.yaw; SANTA.yaw += angDiff(Math.atan2(tg.x, tg.z), SANTA.yaw) * Math.min(1, dt * 4); const turn = angDiff(SANTA.yaw, yaw0) / Math.max(dt, 1e-3);
-    SLEIGH.position.copy(p); SLEIGH.rotation.y = SANTA.yaw; SLEIGH.rotation.x = -clamp(Math.atan2(tg.y, Math.hypot(tg.x, tg.z)), -0.5, 0.5) * 0.7; SLEIGH.rotation.z = clamp(-turn * 0.5, -0.45, 0.45);
+    SLEIGH.position.copy(p); SLEIGH.rotation.y = SANTA.yaw; SLEIGH.rotation.x = -clamp(Math.atan2(tg.y, Math.hypot(tg.x, tg.z)), -0.5, 0.5) * 0.7; SANTA.bank = (SANTA.bank || 0) + (clamp(-turn * 0.5, -0.45, 0.45) - (SANTA.bank || 0)) * Math.min(1, dt * 3); SLEIGH.rotation.z = SANTA.bank;
     SANTA.bell -= dt; if (SANTA.bell < 0) { SANTA.bell = 0.22; sleighBells(); }
     SANTA.spark -= dt; if (SANTA.spark < 0) { SANTA.spark = 0.05; const w = SLEIGH.localToWorld(v.set(0, 0.6, -2.2)); burst(w.x, w.y, w.z, 1, ['#fff6c0', '#ffffff', '#ffd31a'], { spd: 0.3, up: 0.4, g: 1.2, life: 1.6 }); }
     if (ride && lookId === null && Math.abs(jx) < 0.1) camYaw += angDiff(SANTA.yaw, camYaw) * Math.min(1, dt * 1.2);
@@ -3387,7 +3387,7 @@ DEST.push({ name: 'Golf carts', x: 196, z: 80 });
 
 /* ---- town update ---- */
 function updTown(dt, hp) {
-  updSanta(dt, hp); updWaterPark(dt, hp); updHeli(dt, hp); updGolf(dt, hp); updCarnival(dt, hp); updBigPG(dt, hp); updLift(dt); updSwings(dt); updTrack(dt, hp); updCoast(dt, hp); updLighthouse(); updFishing(dt); updBubbles(dt); updFarm(dt, hp); drawMap(dt, hp); updTires(dt);
+  updPlane(dt, hp); updSanta(dt, hp); updWaterPark(dt, hp); updHeli(dt, hp); updGolf(dt, hp);   /* the planes move before you're put in your seat (updCarnival) */ updCarnival(dt, hp); updBigPG(dt, hp); updLift(dt); updSwings(dt); updTrack(dt, hp); updCoast(dt, hp); updLighthouse(); updFishing(dt); updBubbles(dt); updFarm(dt, hp); drawMap(dt, hp); updTires(dt);
   updDowntown(dt, hp);
   // chocolate milk
   const reachC = P.car ? 3.4 : 2.3;
@@ -3914,11 +3914,14 @@ function update(dt) {
   }
   const cx = tx - Math.sin(camYaw) * dist, cz = tz - Math.cos(camYaw) * dist;
   v.set(cx, Math.max(ty + h, heightAt(cx, cz) + 1.5), cz);
-  cam.position.lerp(v, 1 - Math.exp(-dt * 5));
+  // smooth where the camera sits *relative to* what it follows, so fast rides (planes, trains) don't shake
+  v.x -= tx; v.y -= ty; v.z -= tz; CAMOFF.lerp(v, 1 - Math.exp(-dt * 5)); cam.position.set(tx + CAMOFF.x, ty + CAMOFF.y, tz + CAMOFF.z);
+  cam.position.y = Math.max(cam.position.y, heightAt(cam.position.x, cam.position.z) + 1.0);
   for (const g of CHUNKS) g.visible = Math.abs(g.userData.cx - cam.position.x) < 380 && Math.abs(g.userData.cz - cam.position.z) < 380 && Math.hypot(g.userData.cx - cam.position.x, g.userData.cz - cam.position.z) < VIEWR;
   cam.lookAt(tx, ty + 0.8, tz);
 }
 
+const CAMOFF = new T.Vector3(0, 4, -8);
 /* ---------- saving (stars, cars, tires) on this device ---------- */
 const SAVE_KEY = 'heyguysSave1';
 function loadSave() { try { return JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (_) { return null; } }
@@ -4280,7 +4283,7 @@ function updPlane(dt, hp) {
     else { pl.stair.visible = false; if (pl.t >= s.dur) { pl.t = 0; pl.seg++; if (pl.seg === 5) pl.done = true; if (pl.seg === 2 && (ride || Math.hypot(pl.g.position.x - hp.x, pl.g.position.z - hp.z) < 120)) noise(2.5, 0.25, 300, 900, 0.6); } }
     const a = planeAt(pl); const gy = heightAt(a.p.x, a.p.z); pl.g.position.set(a.p.x, Math.max(gy, a.p.y + gy * (a.p.y < 1 ? 1 : 0)), a.p.z);
     const yawPrev = pl.g.rotation.y; pl.g.rotation.y = yawPrev + angDiff(a.yaw, yawPrev) * Math.min(1, dt * 6);
-    const turn = angDiff(pl.g.rotation.y, yawPrev) / Math.max(dt, 1e-3); pl.body.rotation.z = clamp(-turn * 0.8, -0.6, 0.6) * (a.p.y > 3 ? 1 : 0); pl.body.rotation.x = -(a.pitch || 0);
+    const turn = angDiff(pl.g.rotation.y, yawPrev) / Math.max(dt, 1e-3); pl.bank = (pl.bank || 0) + (clamp(-turn * 0.8, -0.6, 0.6) * (a.p.y > 3 ? 1 : 0) - (pl.bank || 0)) * Math.min(1, dt * 3); pl.body.rotation.z = pl.bank; pl.body.rotation.x = -(a.pitch || 0);
     pl.prop.rotation.z += dt * (s.park ? 2 : 30);
     if (ride) earn('plane');
     if (!ride && pl.g.position.y < 4) { const pc = pl.g.position; if (!P.car) push(P, R, pc.x, pc.z, 4.5); } }
@@ -4328,7 +4331,7 @@ function updHeli(dt, hp) {
     HELI.t += dt; const f = Math.min(1, HELI.t / HELI.T), u = clamp(f - Math.sin(2 * PI * f) / (2 * PI), 0, 1);
     const p = HELI_PATH.getPointAt(u), tg = HELI_PATH.getTangentAt(clamp(u, 0.002, 0.998)), flat = Math.hypot(tg.x, tg.z);
     const yaw0 = HELI.yaw; if (flat > 0.3) HELI.yaw += angDiff(Math.atan2(tg.x, tg.z), HELI.yaw) * Math.min(1, dt * 2.5); const turn = angDiff(HELI.yaw, yaw0) / Math.max(dt, 1e-3);
-    HELI_G.position.copy(p); HELI_G.rotation.y = HELI.yaw; HELI_G.rotation.x = clamp(flat, 0, 1) * 0.18 * Math.min(1, p.y - HELI_PAD_Y); HELI_G.rotation.z = clamp(-turn * 0.4, -0.3, 0.3);
+    HELI_G.position.copy(p); HELI_G.rotation.y = HELI.yaw; HELI_G.rotation.x = clamp(flat, 0, 1) * 0.18 * Math.min(1, p.y - HELI_PAD_Y); HELI.bank = (HELI.bank || 0) + (clamp(-turn * 0.4, -0.3, 0.3) - (HELI.bank || 0)) * Math.min(1, dt * 3); HELI_G.rotation.z = HELI.bank;
     if (ride && lookId === null && Math.abs(jx) < 0.1) camYaw += angDiff(HELI.yaw, camYaw) * Math.min(1, dt * 1);
     if (f >= 1) { HELI.fly = false; HELI.up = 0; HELI.landed = ride; } }
   else { HELI_G.position.set(HELI.x, HELI_PAD_Y, HELI.z); HELI_G.rotation.set(0, HELI.yaw = PI, 0);
