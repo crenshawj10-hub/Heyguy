@@ -3681,14 +3681,14 @@ function goHome() {
 
 /* ---------- update ---------- */
 const monsterCar = c => !!c && c.d.name === 'monster';
-const carTop = o => o.y + o.d.wr + o.d.lift + o.d.bh;
+const carTop = o => { if (o.roofH === undefined) { o.g.updateMatrixWorld(true); o.roofH = Math.min(3.2, new T.Box3().setFromObject(o.g).max.y - o.g.position.y); } return o.y + o.roofH; };   // the real roof line, cabin and all
 function monsterGround(c) { // monster truck tires climb right over cars, curbs and traffic islands
   let top = -1e9; const base = heightAt(c.x, c.z);
   for (const k of circles(c)) {
     for (const bx of boxesNear(k.x, k.z)) { if (bx.top - base > 1.3) continue; const dx = k.x - bx.x, dz = k.z - bx.z, cs = Math.cos(bx.a), sn = Math.sin(bx.a);
       if (Math.abs(dx * cs - dz * sn) < bx.hx + k.r * 0.5 && Math.abs(dx * sn + dz * cs) < bx.hz + k.r * 0.5) top = Math.max(top, bx.top); }
     for (const o of CARS) { if (o === c || o.train || o.d.boat || o === HORSE_CAR || Math.abs(o.x - k.x) > 8 || Math.abs(o.z - k.z) > 8) continue; const t = carTop(o); if (t - base > 3.4) continue;
-      for (const m of circles(o)) if (Math.hypot(k.x - m.x, k.z - m.z) < m.r + k.r * 0.35) { top = Math.max(top, t); if (c.gr && c.y > t - 0.6 && tm > (o.crushT || 0)) { o.crushT = tm + 0.6; o.sv = (o.sv || 0) - 3; o.zz = null;
+      for (const m of circles(o)) if (Math.hypot(k.x - m.x, k.z - m.z) < m.r + k.r * 0.6) { top = Math.max(top, t); if (c.gr && c.y > t - 0.6 && tm > (o.crushT || 0)) { o.crushT = tm + 0.6; o.sv = (o.sv || 0) - 3; o.zz = null;
           if (c === P.car) { noise(0.25, 0.3, 500, 150, 1); burst(o.x, t + 0.3, o.z, 8, ['#ffffff', '#ffd31a', '#aaaaaa'], { spd: 0.8, up: 2, g: 8, life: 0.6 }); } } } } }
   return top; }
 function driveCar(c, dt, iv, driven) {
@@ -3733,6 +3733,7 @@ function driveCar(c, dt, iv, driven) {
   if (bound(c)) c.spd *= 0.5;
   if (c.gr && Math.abs(c.spd) > 5 && tm > (c.kickCD || 0)) for (const kk of KICKS) if (Math.hypot(c.x - kk.x, c.z - kk.z) < 1.8) { c.vy = 5 + Math.abs(c.spd) * 0.38; c.gr = false; c.y += 0.05; c.kickCD = tm + 1; if (driven) { boing(200); tone('triangle', 500, 1100, 0.4, 0.12); } break; }
   const imp = vert(c, dt, monsterCar(c) && driven ? Math.max(heightAt(c.x, c.z), monsterGround(c)) : heightAt(c.x, c.z));
+  if (monsterCar(c) && c.vy > 5) c.vy = 5;   // climbing a car is a bump, not a launch ramp
   if (imp > 4) { c.sv -= imp * 0.035; if (driven) { boing(130); P.hg.sv -= imp * 0.07; } }
   let tp;
   if (c.gr) { const L = d.len * 0.4; tp = Math.atan2(heightAt(c.x - fx * L, c.z - fz * L) - heightAt(c.x + fx * L, c.z + fz * L), d.len * 0.8); }
