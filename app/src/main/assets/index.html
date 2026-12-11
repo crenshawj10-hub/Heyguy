@@ -3682,12 +3682,12 @@ function goHome() {
 /* ---------- update ---------- */
 const monsterCar = c => !!c && c.d.name === 'monster';
 const carTop = o => { if (o.roofH === undefined) { o.g.updateMatrixWorld(true); o.roofH = Math.min(3.2, new T.Box3().setFromObject(o.g).max.y - o.g.position.y); } return o.y + o.roofH; };   // the real roof line, cabin and all
-function monsterGround(c) { // monster truck tires climb right over cars, curbs and traffic islands
-  let top = -1e9; const base = heightAt(c.x, c.z);
+function monsterGround(c) { // monster truck tires climb right over cars (parked, for sale, in traffic, racing), curbs and traffic islands
+  let top = -1e9; const base = heightAt(c.x, c.z), pool = CARS.concat(TRAFFIC.map(t => t.c), RACERS, MTRUCKS.map(t => t.c));
   for (const k of circles(c)) {
     for (const bx of boxesNear(k.x, k.z)) { if (bx.top - base > 1.3) continue; const dx = k.x - bx.x, dz = k.z - bx.z, cs = Math.cos(bx.a), sn = Math.sin(bx.a);
       if (Math.abs(dx * cs - dz * sn) < bx.hx + k.r * 0.5 && Math.abs(dx * sn + dz * cs) < bx.hz + k.r * 0.5) top = Math.max(top, bx.top); }
-    for (const o of CARS) { if (o === c || o.train || o.d.boat || o === HORSE_CAR || Math.abs(o.x - k.x) > 8 || Math.abs(o.z - k.z) > 8) continue; const t = carTop(o); if (t - base > 3.4) continue;
+    for (const o of pool) { if (o === c || o.train || o.d.boat || o === HORSE_CAR || !o.g.visible || Math.abs(o.x - k.x) > 8 || Math.abs(o.z - k.z) > 8) continue; const t = carTop(o); if (t - base > 3.4) continue;
       for (const m of circles(o)) if (Math.hypot(k.x - m.x, k.z - m.z) < m.r + k.r * 0.6) { top = Math.max(top, t); if (c.gr && c.y > t - 0.6 && tm > (o.crushT || 0)) { o.crushT = tm + 0.6; o.sv = (o.sv || 0) - 3; o.zz = null;
           if (c === P.car) { noise(0.25, 0.3, 500, 150, 1); burst(o.x, t + 0.3, o.z, 8, ['#ffffff', '#ffd31a', '#aaaaaa'], { spd: 0.8, up: 2, g: 8, life: 0.6 }); } } } } }
   return top; }
