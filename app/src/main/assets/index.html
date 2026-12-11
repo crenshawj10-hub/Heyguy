@@ -2599,7 +2599,7 @@ function updTrack(dt, hp) {
     for (const wh of c.wheels) wh.rotation.x += c.spd * dt / c.d.wr;
     placeBlob(c.sh, c.x, c.z, c.y, c.d.w * 1.6, c.d.len * 1.25, c.yaw);
     c.g.updateMatrixWorld(); c.g.localToWorld(v.copy(c.seat)); spring(c.drv, dt); poseHG(c.drv, v.x, v.y - R, v.z);
-    for (const m of circles(c)) { if (!P.car) push(P, R, m.x, m.z, m.r); else for (const k of circles(P.car)) { const o = { x: k.x, z: k.z }; if (push(o, k.r, m.x, m.z, m.r)) { P.car.x += o.x - k.x; P.car.z += o.z - k.z; } } }
+    for (const m of circles(c)) { if (!P.car) push(P, R, m.x, m.z, m.r); else if (!monsterCar(P.car)) for (const k of circles(P.car)) { const o = { x: k.x, z: k.z }; if (push(o, k.r, m.x, m.z, m.r)) { P.car.x += o.x - k.x; P.car.z += o.z - k.z; } } }
   }
   // laps for the player's car
   const c = P.car; if (!c || c.train || c.d.boat || Math.hypot(c.x - TKX, c.z - TKZ) > 130) { if (LAP.on) { LAP.on = false; LAP.n = 0; } raceBar(false); return; }
@@ -3611,7 +3611,7 @@ function updTraffic(dt) {
     // traffic is solid: nudge the player and the player's car out of the way
     for (const m of circles(c)) {
       if (!P.car && !P.ride && !P.lift && !P.swing) push(P, R, m.x, m.z, m.r);
-      else if (P.car && !P.car.train) for (const k of circles(P.car)) { const o = { x: k.x, z: k.z }; if (push(o, k.r, m.x, m.z, m.r)) { P.car.x += o.x - k.x; P.car.z += o.z - k.z; if (Math.abs(P.car.spd) > 6) boing(110); P.car.spd *= 0.85; } }
+      else if (P.car && !P.car.train && !monsterCar(P.car)) for (const k of circles(P.car)) { const o = { x: k.x, z: k.z }; if (push(o, k.r, m.x, m.z, m.r)) { P.car.x += o.x - k.x; P.car.z += o.z - k.z; if (Math.abs(P.car.spd) > 6) boing(110); P.car.spd *= 0.85; } }
     }
   }
 }
@@ -3680,6 +3680,17 @@ function goHome() {
 }
 
 /* ---------- update ---------- */
+const monsterCar = c => !!c && c.d.name === 'monster';
+const carTop = o => o.y + o.d.wr + o.d.lift + o.d.bh;
+function monsterGround(c) { // monster truck tires climb right over cars, curbs and traffic islands
+  let top = -1e9; const base = heightAt(c.x, c.z);
+  for (const k of circles(c)) {
+    for (const bx of boxesNear(k.x, k.z)) { if (bx.top - base > 1.3) continue; const dx = k.x - bx.x, dz = k.z - bx.z, cs = Math.cos(bx.a), sn = Math.sin(bx.a);
+      if (Math.abs(dx * cs - dz * sn) < bx.hx + k.r * 0.5 && Math.abs(dx * sn + dz * cs) < bx.hz + k.r * 0.5) top = Math.max(top, bx.top); }
+    for (const o of CARS) { if (o === c || o.train || o.d.boat || o === HORSE_CAR || Math.abs(o.x - k.x) > 8 || Math.abs(o.z - k.z) > 8) continue; const t = carTop(o); if (t - base > 3.4) continue;
+      for (const m of circles(o)) if (Math.hypot(k.x - m.x, k.z - m.z) < m.r + k.r * 0.35) { top = Math.max(top, t); if (c.gr && c.y > t - 0.6 && tm > (o.crushT || 0)) { o.crushT = tm + 0.6; o.sv = (o.sv || 0) - 3; o.zz = null;
+          if (c === P.car) { noise(0.25, 0.3, 500, 150, 1); burst(o.x, t + 0.3, o.z, 8, ['#ffffff', '#ffd31a', '#aaaaaa'], { spd: 0.8, up: 2, g: 8, life: 0.6 }); } } } } }
+  return top; }
 function driveCar(c, dt, iv, driven) {
   const d = c.d;
   if (driven && driveMode === 'stick') {
@@ -3721,7 +3732,7 @@ function driveCar(c, dt, iv, driven) {
   if (heightAt(c.x, c.z) - c.y > 1.3 || (isWater(c.x, c.z) && !isWater(cox, coz) && c.y < 2)) { if (isWater(c.x, c.z)) splash(c.x, c.z); else if (driven && Math.abs(c.spd) > 4) boing(120); c.x = cox; c.z = coz; c.spd *= -0.25; }
   if (bound(c)) c.spd *= 0.5;
   if (c.gr && Math.abs(c.spd) > 5 && tm > (c.kickCD || 0)) for (const kk of KICKS) if (Math.hypot(c.x - kk.x, c.z - kk.z) < 1.8) { c.vy = 5 + Math.abs(c.spd) * 0.38; c.gr = false; c.y += 0.05; c.kickCD = tm + 1; if (driven) { boing(200); tone('triangle', 500, 1100, 0.4, 0.12); } break; }
-  const imp = vert(c, dt, heightAt(c.x, c.z));
+  const imp = vert(c, dt, monsterCar(c) && driven ? Math.max(heightAt(c.x, c.z), monsterGround(c)) : heightAt(c.x, c.z));
   if (imp > 4) { c.sv -= imp * 0.035; if (driven) { boing(130); P.hg.sv -= imp * 0.07; } }
   let tp;
   if (c.gr) { const L = d.len * 0.4; tp = Math.atan2(heightAt(c.x - fx * L, c.z - fz * L) - heightAt(c.x + fx * L, c.z + fz * L), d.len * 0.8); }
@@ -3745,11 +3756,11 @@ function update(dt) {
     driveCar(c, dt, iv, driven); c.zz = c.x + c.z * 7919 + c.yaw; }
 
   if (P.car) {
-    const c = P.car, low = c.y - hillsAt(c.x, c.z) < 3;
+    const c = P.car, low = c.y - hillsAt(c.x, c.z) < 3, mon = monsterCar(c);
     if (!c.train) for (const k of circles(c)) {
       if (low) for (const t of treesNear(k.x, k.z)) { const o = { x: k.x, z: k.z }; if (push(o, k.r, t.x, t.z, t.r)) { c.x += o.x - k.x; c.z += o.z - k.z; if (Math.abs(c.spd) > 4) boing(120); c.spd *= 0.4; } }
-      for (const bx of boxesNear(k.x, k.z)) { const o = { x: k.x, z: k.z, y: c.y }; if (pushBox(o, k.r, bx)) { c.x += o.x - k.x; c.z += o.z - k.z; if (Math.abs(c.spd) > 4) boing(120); c.spd *= 0.4; } }
-      for (const o of CARS) if (o !== c && Math.abs(o.x - c.x) < 12 && Math.abs(o.z - c.z) < 12 && Math.abs(o.y - c.y) < 2) for (const m of circles(o)) {
+      for (const bx of boxesNear(k.x, k.z)) { if (mon && bx.top - hillsAt(k.x, k.z) < 1.3) continue; const o = { x: k.x, z: k.z, y: c.y }; if (pushBox(o, k.r, bx)) { c.x += o.x - k.x; c.z += o.z - k.z; if (Math.abs(c.spd) > 4) boing(120); c.spd *= 0.4; } }
+      if (!mon) for (const o of CARS) if (o !== c && Math.abs(o.x - c.x) < 12 && Math.abs(o.z - c.z) < 12 && Math.abs(o.y - c.y) < 2) for (const m of circles(o)) {
         const p = { x: m.x, z: m.z }; if (push(p, m.r, k.x, k.z, k.r)) { o.x += p.x - m.x; o.z += p.z - m.z; c.spd *= 0.92; if (Math.abs(c.spd) > 6) boing(110); }
       }
     }
@@ -4092,7 +4103,7 @@ function updMud(dt, hp) {
     T2.h.sq.scale.y = 1 + Math.sin(tm * 9 + T2.s) * 0.05;
     placeBlob(c.sh, c.x, c.z, gy, d.w * 1.6, d.len * 1.25, c.yaw);
     for (const h of MUDHOLES) if (Math.hypot(c.x - h.x, c.z - h.z) < h.r && T2.spd > 3 && rnd() < dt * 8) burst(c.x, 0.5, c.z, 10, ['#6b4a2b', '#8a6038'], { spd: 1.2, up: 4, g: 14, life: 0.8 });
-    for (const m of circles(c)) { if (!P.car && !P.ride) push(P, R, m.x, m.z, m.r); else if (car) for (const k of circles(car)) { const o = { x: k.x, z: k.z }; if (push(o, k.r, m.x, m.z, m.r)) { car.x += o.x - k.x; car.z += o.z - k.z; car.spd *= 0.85; } } } }
+    for (const m of circles(c)) { if (!P.car && !P.ride) push(P, R, m.x, m.z, m.r); else if (car && !monsterCar(car)) for (const k of circles(car)) { const o = { x: k.x, z: k.z }; if (push(o, k.r, m.x, m.z, m.r)) { car.x += o.x - k.x; car.z += o.z - k.z; car.spd *= 0.85; } } } }
   // fans bounce, and go wild for jumps and anyone passing the stands
   const [sx0, sx1, sz] = MUD.stands, cx = (sx0 + sx1) / 2;
   if (Math.abs(hp.x - cx) < (sx1 - sx0) / 2 + 6 && Math.abs(hp.z - sz) < 20 && car && Math.abs(car.spd) > 6) FANS.cheer = Math.max(FANS.cheer, 1);
@@ -4448,7 +4459,7 @@ function updLBoats(dt, hp) {
     c.y = -0.42 + Math.sin(tm * 2.2 + c.x * 0.3) * 0.07; c.g.position.set(c.x, c.y, c.z); c.g.rotation.set(-0.04, c.yaw, Math.sin(tm * 1.3 + c.x) * 0.04, 'YXZ'); c.sh.visible = false;
     if (c.parts.pd) c.parts.pd.rotation.x = Math.sin(tm * 6) * 0.8;
     if (c.spd > 3 && rnd() < dt * 20) burst(c.x - Math.sin(c.yaw) * c.d.len / 2, -0.2, c.z - Math.cos(c.yaw) * c.d.len / 2, 2, ['#ffffff', '#cfe8ff'], { spd: 0.4, up: 1.2, g: 6, life: 0.6 });
-    for (const m of circles(c)) { if (!P.car) push(P, R, m.x, m.z, m.r); else if (!P.car.train) for (const k of circles(P.car)) { const o = { x: k.x, z: k.z }; if (push(o, k.r, m.x, m.z, m.r)) { P.car.x += o.x - k.x; P.car.z += o.z - k.z; P.car.spd *= 0.8; } } } }
+    for (const m of circles(c)) { if (!P.car) push(P, R, m.x, m.z, m.r); else if (!P.car.train && !monsterCar(P.car)) for (const k of circles(P.car)) { const o = { x: k.x, z: k.z }; if (push(o, k.r, m.x, m.z, m.r)) { P.car.x += o.x - k.x; P.car.z += o.z - k.z; P.car.spd *= 0.8; } } } }
 }
 // ---- ducks, geese and seagulls
 const WBIRDS = [];
